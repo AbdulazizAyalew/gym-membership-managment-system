@@ -1,0 +1,32 @@
+services:
+  accounts-db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: accounts
+      POSTGRES_USER: accounts
+      POSTGRES_PASSWORD: ${ACCOUNTS_DB_PASSWORD:-local-only-password}
+    volumes:
+      - accounts-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U accounts -d accounts"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+  accounts:
+    build: ./services/accounts
+    environment:
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?Set DJANGO_SECRET_KEY in .env}
+      ACCOUNTS_SERVICE_KEY: ${ACCOUNTS_SERVICE_KEY:?Set ACCOUNTS_SERVICE_KEY in .env}
+      DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1,accounts
+      DATABASE_HOST: accounts-db
+      DATABASE_NAME: accounts
+      DATABASE_USER: accounts
+      DATABASE_PASSWORD: ${ACCOUNTS_DB_PASSWORD:-local-only-password}
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      accounts-db:
+        condition: service_healthy
+
+volumes:
+  accounts-db-data:

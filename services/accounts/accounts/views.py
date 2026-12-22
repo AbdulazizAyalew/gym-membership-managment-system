@@ -1,0 +1,89 @@
+import json
+import os
+import secrets
+
+from django.contrib.auth import get_user_model
+from django.contrib.auth.decorators import login_required
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError
+from django.db import IntegrityError
+from django.http import JsonResponse
+from django.shortcuts import render
+from django.urls import reverse_lazy
+from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.http import require_GET, require_POST
+from django.contrib.auth.views import LoginView, LogoutView
+
+from .forms import EmailLoginForm
+
+
+class AccountLoginView(LoginView):
+    template_name = "accounts/login.html"
+    authentication_form = EmailLoginForm
+    redirect_authenticated_user = True
+    next_page = reverse_lazy("home")
+
+
+class AccountLogoutView(LogoutView):
+    next_page = reverse_lazy("login")
+
+
+@login_required
+def home(request):
+    return render(request, "accounts/home.html", {"role": request.user.role})
+
+
+@require_GET
+def session_user(request):
+    if not request.user.is_authenticated:
+        return JsonResponse({"error": "authentication_required"}, status=401)
+    return JsonResponse({"id": str(request.user.pk), "email": request.user.email, "role": request.user.role})
+
+
+def has_service_key(request):
+    expected = os.getenv("ACCOUNTS_SERVICE_KEY", "")
+    supplied = request.headers.get("X-Service-Key", "")
+    return bool(expected and supplied and secrets.compare_digest(expected, supplied))
+
+
+@csrf_exempt  # Service-to-service calls authenticate with X-Service-Key, not a browser CSRF cookie.
+@require_POST
+def create_member(request):
+    """Registration's required interface. Only the private service network may expose this URL."""
+    if not has_service_key(request):
+        return JsonResponse({"error": "forbidden"}, status=403)
+    try:
+        data = json.loads(request.body)
+    except (ValueError, UnicodeDecodeError):
+        return JsonResponse({"error": "invalid_json"}, status=400)
+    if not isinstance(data, dict) or not isinstance(data.get("email"), str) or not isinstance(data.get("password"), str):
+        return JsonResponse({"error": "invalid_input"}, status=400)
+    email = data["email"].strip().lower()
+    if not email or len(email) > 254 or "@" not in email:
+        return JsonResponse({"error": "invalid_email"}, status=400)
+    if any(not isinstance(data.get(k, ""), str) for k in ("first_name", "last_name")):
+        return JsonResponse({"error": "invalid_input"}, status=400)
+    if get_user_model().objects.filter(email=email).exists():
+        return JsonResponse({"error": "email_exists"}, status=409)
+    user = get_user_model()(email=email, first_name=data.get("first_name", "").strip(), last_name=data.get("last_name", "").strip())
+    try:
+        user.full_clean(exclude=("password",), validate_unique=False)
+        validate_password(data["password"], user=user)
+        user.set_password(data["password"])
+        user.save()
+    except ValidationError as exc:
+        return JsonResponse({"error": "invalid_input", "details": exc.message_dict if hasattr(exc, "message_dict") else exc.messages}, status=400)
+    except IntegrityError:
+        return JsonResponse({"error": "email_exists"}, status=409)
+    return JsonResponse({"id": str(user.pk), "email": user.email, "role": user.role}, status=201)
+
+
+@require_GET
+def member_identity(request, user_id):
+    if not has_service_key(request):
+        return JsonResponse({"error": "forbidden"}, status=403)
+    try:
+        user = get_user_model().objects.get(pk=user_id)
+    except get_user_model().DoesNotExist:
+        return JsonResponse({"error": "not_found"}, status=404)
+    return JsonResponse({"id": str(user.pk), "email": user.email, "role": user.role, "is_active": user.is_active})

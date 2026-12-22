@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Gym sign in</title></head>
+<body>
+  <main>
+    <h1>Gym Membership</h1>
+    <form method="post" action="{% url 'login' %}">
+      {% csrf_token %}
+      {{ form.non_field_errors }}
+      <p>{{ form.username.label_tag }} {{ form.username }} {{ form.username.errors }}</p>
+      <p>{{ form.password.label_tag }} {{ form.password }} {{ form.password.errors }}</p>
+      <button type="submit">Sign in</button>
+    </form>
+  </main>
+</body>
+</html>

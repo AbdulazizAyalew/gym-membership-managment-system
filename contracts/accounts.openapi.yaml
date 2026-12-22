@@ -1,0 +1,113 @@
+openapi: 3.0.3
+info:
+  title: Accounts component
+  version: 0.1.0
+  description: Session login and private member identity interface. Passwords never appear in responses.
+servers:
+  - url: http://localhost:8000
+paths:
+  /login/:
+    get:
+      operationId: loginForm
+      summary: Return the CSRF-protected sign-in form
+      responses:
+        '200': {description: HTML form with CSRF token}
+    post:
+      operationId: login
+      summary: Sign in with email and password (CSRF token in form or X-CSRFToken header)
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [username, password]
+              properties:
+                username: {type: string, format: email}
+                password: {type: string, format: password}
+                csrfmiddlewaretoken: {type: string}
+      responses:
+        '302': {description: Session cookie set and redirect to home}
+        '200': {description: Invalid credentials; form rendered with an error}
+        '403': {description: Missing or invalid CSRF token}
+  /logout/:
+    post:
+      operationId: logout
+      summary: Clear browser session (requires CSRF token)
+      security: [{cookieAuth: []}]
+      responses:
+        '302': {description: Session cleared; redirect to sign-in}
+        '403': {description: Missing or invalid CSRF token}
+  /api/v1/auth/me/:
+    get:
+      operationId: currentAccount
+      summary: Current signed-in account; also the session validation interface
+      security: [{cookieAuth: []}]
+      responses:
+        '200':
+          description: Signed-in account
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Identity'}
+        '401': {description: No valid session}
+  /internal/v1/members/:
+    post:
+      operationId: createMember
+      summary: Registration component creates a member login on the private network
+      security: [{serviceKey: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: {type: string, format: email}
+                password: {type: string, format: password, minLength: 8}
+                first_name: {type: string, maxLength: 150}
+                last_name: {type: string, maxLength: 150}
+      responses:
+        '201':
+          description: Member created
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Identity'}
+        '400': {description: Invalid JSON or fields}
+        '403': {description: Missing or invalid service key}
+        '409': {description: Email already used}
+  /internal/v1/users/{user_id}/:
+    get:
+      operationId: accountIdentity
+      summary: Lookup account identity by UUID on the private network
+      security: [{serviceKey: []}]
+      parameters:
+        - name: user_id
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+      responses:
+        '200':
+          description: Account identity
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - {$ref: '#/components/schemas/Identity'}
+                  - type: object
+                    properties:
+                      is_active: {type: boolean}
+        '403': {description: Missing or invalid service key}
+        '404': {description: Account does not exist}
+components:
+  securitySchemes:
+    cookieAuth: {type: apiKey, in: cookie, name: sessionid}
+    serviceKey: {type: apiKey, in: header, name: X-Service-Key}
+  schemas:
+    Identity:
+      type: object
+      required: [id, email, role]
+      properties:
+        id: {type: string, format: uuid}
+        email: {type: string, format: email}
+        role: {type: string, enum: [admin, member]}
