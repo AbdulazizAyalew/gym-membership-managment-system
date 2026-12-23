@@ -28,5 +28,36 @@ services:
       accounts-db:
         condition: service_healthy
 
+  registration-db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: registration
+      POSTGRES_USER: registration
+      POSTGRES_PASSWORD: ${REGISTRATION_DB_PASSWORD:-local-only-password}
+    volumes:
+      - registration-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U registration -d registration"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+  registration:
+    build: ./services/registration
+    environment:
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?Set DJANGO_SECRET_KEY in .env}
+      DATABASE_HOST: registration-db
+      DATABASE_NAME: registration
+      DATABASE_USER: registration
+      DATABASE_PASSWORD: ${REGISTRATION_DB_PASSWORD:-local-only-password}
+      ACCOUNTS_URL: http://accounts:8000
+    ports:
+      - "127.0.0.1:8001:8000"
+    depends_on:
+      registration-db:
+        condition: service_healthy
+      accounts:
+        condition: service_started
+
 volumes:
+  registration-db-data:
   accounts-db-data:
