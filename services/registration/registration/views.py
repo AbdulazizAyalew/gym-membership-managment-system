@@ -46,3 +46,16 @@ def applications(request):
     if user["role"] != "admin":
         return JsonResponse({"error": "admin_required"}, status=403)
     return JsonResponse({"applications": list(Application.objects.order_by("submitted_at").values("id", "account_id", "full_name", "phone", "plan", "submitted_at"))})
+
+@require_GET
+def application_detail(request, application_id):
+    try:
+        user = identity(request)
+    except AccountsUnavailable:
+        return JsonResponse({"error": "accounts_unavailable"}, status=503)
+    if not user:
+        return JsonResponse({"error": "authentication_required"}, status=401)
+    if user["role"] != "admin":
+        return JsonResponse({"error": "admin_required"}, status=403)
+    application = Application.objects.filter(pk=application_id).values("id", "account_id", "full_name", "plan").first()
+    return JsonResponse(application) if application else JsonResponse({"error": "not_found"}, status=404)

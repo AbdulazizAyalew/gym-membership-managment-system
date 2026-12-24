@@ -31,3 +31,5 @@ The service accepts `DJANGO_SECRET_KEY`, `DJANGO_DEBUG`, `DJANGO_ALLOWED_HOSTS`,
 ## Component boundaries
 
 See [accounts interface](docs/accounts.md) and [OpenAPI contract](contracts/accounts.openapi.yaml). Other components must call the provided HTTP interface and store account IDs rather than importing accounts models or reading its tables. The accounts service requires PostgreSQL and no other business component.
+
+Approval component: see docs/approval.md for code explanations, policies, test commands and unfinished integration.

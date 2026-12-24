@@ -1,0 +1,71 @@
+openapi: 3.0.3
+info: {title: Approval component, version: 0.1.0}
+security: [{session: []}]
+paths:
+  /approval/applications/{application_id}/review/:
+    parameters:
+      - {name: application_id, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      summary: Admin approves or rejects an application
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [decision, csrfmiddlewaretoken]
+              properties:
+                decision: {type: string, enum: [approve, reject]}
+                reason: {type: string, maxLength: 300}
+                csrfmiddlewaretoken: {type: string}
+      responses:
+        '201': {description: JSON membership id and status}
+        '400': {description: Invalid input}
+        '401': {description: Login required}
+        '403': {description: Admin or CSRF required}
+        '409': {description: Already reviewed or invalid transition}
+        '503': {description: Dependency unavailable}
+  /approval/memberships/{membership_id}/actions/:
+    parameters:
+      - {name: membership_id, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      summary: Admin changes membership status or applies verified payment
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [action, csrfmiddlewaretoken]
+              properties:
+                action: {type: string, enum: [activate, renew, suspend, exit]}
+                payment_id: {type: string, format: uuid, description: Required for activate and renew}
+                reason: {type: string, maxLength: 300}
+                csrfmiddlewaretoken: {type: string}
+      responses:
+        '200': {description: JSON membership id, status and expires_on}
+        '400': {description: Invalid input}
+        '401': {description: Login required}
+        '403': {description: Admin or CSRF required}
+        '404': {description: Membership not found}
+        '409': {description: Invalid transition or mismatched/replayed payment}
+        '503': {description: Dependency unavailable}
+  /approval/card/:
+    get:
+      summary: Own membership ID HTML
+      responses:
+        '200': {description: ID and current status}
+        '401': {description: Login required}
+        '404': {description: No membership}
+        '503': {description: Accounts unavailable}
+  /approval/card/qr.svg:
+    get:
+      summary: Own active membership QR
+      responses:
+        '200': {description: SVG containing opaque QR UUID}
+        '401': {description: Login required}
+        '403': {description: Membership not active or expired}
+        '503': {description: Accounts or QR library unavailable}
+components:
+  securitySchemes:
+    session: {type: apiKey, in: cookie, name: sessionid}

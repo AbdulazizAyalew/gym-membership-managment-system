@@ -58,6 +58,38 @@ services:
       accounts:
         condition: service_started
 
+  approval-db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: approval
+      POSTGRES_USER: approval
+      POSTGRES_PASSWORD: ${APPROVAL_DB_PASSWORD:-local-only-password}
+    volumes:
+      - approval-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U approval -d approval"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+  approval:
+    build: ./services/approval
+    environment:
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?Set DJANGO_SECRET_KEY in .env}
+      DATABASE_HOST: approval-db
+      DATABASE_NAME: approval
+      DATABASE_USER: approval
+      DATABASE_PASSWORD: ${APPROVAL_DB_PASSWORD:-local-only-password}
+      ACCOUNTS_URL: http://accounts:8000
+      REGISTRATION_URL: http://registration:8000
+    ports:
+      - "127.0.0.1:8002:8000"
+    depends_on:
+      approval-db:
+        condition: service_healthy
+      registration:
+        condition: service_started
+
 volumes:
+  approval-db-data:
   registration-db-data:
   accounts-db-data:

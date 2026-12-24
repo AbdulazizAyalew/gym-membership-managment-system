@@ -17,3 +17,5 @@ Reference: SWEG5107 assignment PDF supplied by the team. The assignment requires
 Registration step: Codex drafted the application form, model, HTTP identity adapter, migration, tests, container wiring and contract. Python standard-library urllib is reused for HTTP to avoid adding a client dependency. No new third-party libraries were added.
 
 Verified environment versions: Django 5.2.20, WhiteNoise 6.12.0, psycopg 3.3.11 and Gunicorn 23.0.0. Codex ran accounts (7 passed) and registration (3 passed) tests using SQLite and checked migration consistency for both components.
+
+Approval: Codex drafted review/state transitions, payment-consumption checks, QR endpoint, notification hand-off stub, HTTP adapters, tests, contract and code-defense guide. qrcode (https://pypi.org/project/qrcode/) was selected for standard QR SVG generation without Pillow; dependency is declared but download/rendering was unavailable in this environment. Python calendar handles calendar-month end dates.

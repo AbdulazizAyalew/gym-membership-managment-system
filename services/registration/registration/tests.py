@@ -18,6 +18,10 @@ class RegistrationTests(TestCase):
         self.assertEqual(self.client.get("/registration/api/v1/applications/").status_code, 403)
         lookup.return_value["role"] = "admin"
         self.assertEqual(len(self.client.get("/registration/api/v1/applications/").json()["applications"]), 1)
+        application = Application.objects.get()
+        detail = self.client.get(f"/registration/api/v1/applications/{application.id}/")
+        self.assertEqual(detail.status_code, 200)
+        self.assertEqual(detail.json()["account_id"], str(application.account_id))
         self.assertEqual(self.client.post("/registration/apply/", self.data).status_code, 403)
 
     @patch("registration.views.current_identity")
