@@ -1,6 +1,7 @@
 from django.urls import path
 from . import views
 urlpatterns = [
+    path("api/v1/me/", views.own_membership, name="own-membership"),
     path("applications/review/", views.review, name="review-form"),
     path("", views.dashboard, name="dashboard"),
     path("card/qr.svg", views.qr_image, name="qr-image"),

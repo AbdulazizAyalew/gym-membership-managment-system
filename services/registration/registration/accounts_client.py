@@ -19,5 +19,5 @@ def current_identity(cookie):
         if exc.code == 401:
             return None
         raise AccountsUnavailable() from exc
-    except (URLError, ValueError, KeyError) as exc:
+    except (URLError, TimeoutError, ValueError, KeyError, TypeError, AttributeError) as exc:
         raise AccountsUnavailable() from exc

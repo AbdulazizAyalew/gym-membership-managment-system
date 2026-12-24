@@ -2,6 +2,27 @@ openapi: 3.0.3
 info: {title: Approval component, version: 0.1.0}
 security: [{session: []}]
 paths:
+  /approval/api/v1/me/:
+    get:
+      summary: Own membership identity and payment eligibility
+      responses:
+        '200':
+          description: Membership details
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, application_id, account_id, plan, status]
+                properties:
+                  id: {type: string, format: uuid}
+                  application_id: {type: string, format: uuid}
+                  account_id: {type: string, format: uuid}
+                  full_name: {type: string}
+                  plan: {type: string, enum: [monthly, quarterly, yearly]}
+                  status: {type: string, enum: [awaiting_payment, rejected, active, suspended, exited]}
+        '401': {description: Login required}
+        '404': {description: No membership}
+        '503': {description: Accounts unavailable}
   /approval/applications/{application_id}/review/:
     parameters:
       - {name: application_id, in: path, required: true, schema: {type: string, format: uuid}}

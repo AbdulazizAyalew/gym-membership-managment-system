@@ -1,34 +1,37 @@
+from config.ui import problem
 import uuid
 from django.http import JsonResponse, HttpResponse
-from django.shortcuts import render
+from django.shortcuts import render, redirect
 from django.views.decorators.http import require_GET, require_POST
 from django.utils import timezone
 from django.db import IntegrityError
 from accounts_client import current_identity, AccountsUnavailable
 from . import clients, services
-from .models import Membership
+from .models import Membership, UsedPayment
 
 def caller(request):
     session = request.COOKIES.get("sessionid", "")
-    return current_identity("sessionid=" + session) if session else None
+    request.ui_identity = current_identity("sessionid=" + session) if session else None
+    return request.ui_identity
 
 def admin_action(function):
     def wrapped(request, *args, **kwargs):
         try:
             user = caller(request)
+            request.ui_identity = user
             if not user:
-                return JsonResponse({"error": "authentication_required"}, status=401)
+                return problem(request, "authentication_required", 401)
             if user["role"] != "admin":
-                return JsonResponse({"error": "admin_required"}, status=403)
+                return problem(request, "admin_required", 403)
             return function(request, user, *args, **kwargs)
         except (AccountsUnavailable, clients.DependencyUnavailable):
-            return JsonResponse({"error": "dependency_unavailable"}, status=503)
+            return problem(request, "dependency_unavailable", 503)
         except Membership.DoesNotExist:
-            return JsonResponse({"error": "not_found"}, status=404)
+            return problem(request, "not_found", 404)
         except (services.InvalidTransition, IntegrityError) as exc:
-            return JsonResponse({"error": "invalid_transition"}, status=409)
+            return problem(request, "invalid_transition", 409)
         except (ValueError, KeyError, TypeError):
-            return JsonResponse({"error": "invalid_input"}, status=400)
+            return problem(request, "invalid_input", 400)
     return wrapped
 
 @require_POST
@@ -37,9 +40,11 @@ def review(request, user, application_id=None):
     application_id = application_id or uuid.UUID(request.POST.get("application_id", ""))
     reason = request.POST.get("reason", "").strip()
     if len(reason) > 300:
-        return JsonResponse({"error": "reason_too_long"}, status=400)
+        return problem(request, "reason_too_long", 400)
     application = clients.application_details(application_id, "sessionid=" + request.COOKIES["sessionid"])
     membership = services.review(application, user["id"], request.POST.get("decision"), reason)
+    if request.POST.get("ui"):
+        return redirect("dashboard")
     return JsonResponse({"id": str(membership.id), "status": membership.status}, status=201)
 
 @require_POST
@@ -50,13 +55,15 @@ def action(request, user, membership_id):
         payment_id = uuid.UUID(request.POST.get("payment_id", ""))
         payment = clients.verified_payment(payment_id)
         if payment.get("id") != str(payment_id):
-            return JsonResponse({"error": "payment_reference_mismatch"}, status=409)
+            return problem(request, "payment_reference_mismatch", 409)
         membership = services.apply_payment(membership_id, payment, "initial" if action == "activate" else "renewal")
     else:
         reason = request.POST.get("reason", "").strip()
         if len(reason) > 300:
-            return JsonResponse({"error": "reason_too_long"}, status=400)
+            return problem(request, "reason_too_long", 400)
         membership = services.change_status(membership_id, action, reason)
+    if request.POST.get("ui"):
+        return redirect("dashboard")
     return JsonResponse({"id": str(membership.id), "status": membership.status, "expires_on": membership.expires_on})
 
 @require_GET
@@ -64,12 +71,12 @@ def card(request):
     try:
         user = caller(request)
     except AccountsUnavailable:
-        return JsonResponse({"error": "accounts_unavailable"}, status=503)
+        return problem(request, "accounts_unavailable", 503)
     if not user:
-        return JsonResponse({"error": "authentication_required"}, status=401)
+        return problem(request, "authentication_required", 401)
     membership = Membership.objects.filter(account_id=user["id"]).first()
     if not membership:
-        return JsonResponse({"error": "not_found"}, status=404)
+        return problem(request, "not_found", 404)
     valid = membership.status == "active" and membership.expires_on and membership.expires_on > timezone.localdate()
     return render(request, "approval/card.html", {"membership": membership, "valid": valid})
 
@@ -78,17 +85,17 @@ def qr_image(request):
     try:
         user = caller(request)
     except AccountsUnavailable:
-        return JsonResponse({"error": "accounts_unavailable"}, status=503)
+        return problem(request, "accounts_unavailable", 503)
     if not user:
-        return JsonResponse({"error": "authentication_required"}, status=401)
+        return problem(request, "authentication_required", 401)
     membership = Membership.objects.filter(account_id=user["id"], status="active", expires_on__gt=timezone.localdate()).first()
     if not membership:
-        return JsonResponse({"error": "active_membership_required"}, status=403)
+        return problem(request, "active_membership_required", 403)
     try:
         import qrcode
         from qrcode.image.svg import SvgPathImage
     except ImportError:
-        return JsonResponse({"error": "qr_library_not_installed"}, status=503)
+        return problem(request, "qr_library_not_installed", 503)
     # QR contains an opaque identifier, never names or payment details.
     image = qrcode.make(str(membership.qr_token), image_factory=SvgPathImage)
     return HttpResponse(image.to_string(), content_type="image/svg+xml")
@@ -96,4 +103,38 @@ def qr_image(request):
 @require_GET
 @admin_action
 def dashboard(request, user):
-    return render(request, "approval/dashboard.html", {"memberships": Membership.objects.all().order_by("full_name")})
+    memberships = list(Membership.objects.all().order_by("full_name"))
+    reviewed = {str(m.application_id) for m in memberships}
+    used = {str(payment_id) for payment_id in UsedPayment.objects.values_list("payment_id", flat=True)}
+    applications_error = False
+    try:
+        applications = [a for a in clients.application_list("sessionid=" + request.COOKIES.get("sessionid", "")) if a["id"] not in reviewed]
+    except clients.DependencyUnavailable:
+        applications = []
+        applications_error = True
+    for membership in memberships:
+        membership.payment_choices = []
+        membership.payments_error = False
+        if membership.status in ("awaiting_payment", "active"):
+            try:
+                membership.payment_choices = [p for p in clients.verified_payments(membership.account_id)
+                    if p["application_id"] == str(membership.application_id) and p["id"] not in used
+                    and p["purpose"] == ("initial" if membership.status == "awaiting_payment" else "renewal")]
+            except clients.DependencyUnavailable:
+                membership.payments_error = True
+    return render(request, "approval/dashboard.html", {"memberships": memberships,
+        "applications": applications, "applications_error": applications_error})
+
+@require_GET
+def own_membership(request):
+    try:
+        user = caller(request)
+    except AccountsUnavailable:
+        return problem(request, "accounts_unavailable", 503)
+    if not user:
+        return problem(request, "authentication_required", 401)
+    membership = Membership.objects.filter(account_id=user["id"]).first()
+    if not membership:
+        return problem(request, "not_found", 404)
+    return JsonResponse({"id": str(membership.id), "application_id": str(membership.application_id),
+        "account_id": str(membership.account_id), "full_name": membership.full_name, "plan": membership.plan, "status": membership.status})

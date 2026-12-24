@@ -75,3 +75,32 @@ class ApprovalTests(TestCase):
     def test_calendar_year_and_quarter(self):
         self.assertEqual(services.add_months(date(2024, 2, 29), 12), date(2025, 2, 28))
         self.assertEqual(services.add_months(date(2026, 11, 30), 3), date(2027, 2, 28))
+
+    @patch("approval.views.caller")
+    def test_payment_eligibility_interface_returns_only_own_membership(self, caller):
+        membership = self.approve()
+        caller.return_value = {"id": str(membership.account_id), "role": "member"}
+        response = self.client.get("/approval/api/v1/me/")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["application_id"], str(membership.application_id))
+        self.assertEqual(response.json()["full_name"], "Demo Member")
+        caller.return_value = {"id": str(uuid.uuid4()), "role": "member"}
+        self.assertEqual(self.client.get("/approval/api/v1/me/").status_code, 404)
+        caller.return_value = None
+        self.assertEqual(self.client.get("/approval/api/v1/me/").status_code, 401)
+
+    @patch("approval.views.clients.verified_payments")
+    @patch("approval.views.clients.application_list")
+    @patch("approval.views.caller")
+    def test_dashboard_shows_application_and_payment_choices(self, caller, applications, payments):
+        caller.return_value = {"id": str(self.admin_id), "role": "admin"}
+        applications.return_value = [{**self.application, "phone": "0900000000"}]
+        payments.return_value = []
+        response = self.client.get("/approval/")
+        self.assertContains(response, "Demo Member")
+        self.assertContains(response, 'name="application_id"')
+        membership = self.approve()
+        payments.return_value = [{"id": str(uuid.uuid4()), "application_id": self.application["id"], "purpose": "initial", "amount": "500.00", "currency": "ETB"}]
+        response = self.client.get("/approval/")
+        self.assertContains(response, "Activate membership")
+        self.assertNotContains(response, 'name="application_id"')

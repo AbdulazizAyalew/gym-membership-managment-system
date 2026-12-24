@@ -6,7 +6,7 @@ Direct HTTP integration: forward only the browser session cookie to the configur
 
 Local demo: sign in on localhost:8000, then open localhost:8001/registration/apply/. Cookies are shared across localhost ports. Production requires the planned same-origin gateway. Keep the same localhost hostname on both services. Admins can inspect /registration/api/v1/applications/.
 
-Limitations: public account sign-up is not implemented; create demo member accounts with the private accounts interface or Django admin first. The registration list is not yet filtered by approval outcome. Approval integration, notifications and gateway are pending. This step does not implement teammate components.
+Limitations: public member sign-up is now available at accounts /signup/. The registration list is not yet filtered by approval outcome. Approval integration, notifications and gateway are pending. This step does not implement teammate components.
 
 Tests:
 
