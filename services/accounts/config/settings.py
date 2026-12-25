@@ -81,3 +81,12 @@ LOGGING = {
     "handlers": {"console": {"class": "logging.StreamHandler"}},
     "loggers": {"django.request": {"handlers": ["console"], "level": "ERROR", "propagate": False}},
 }
+
+# Our local browser services share the accounts login and CSRF cookie.
+# Only these explicitly configured origins may submit the sign-out form.
+CSRF_TRUSTED_ORIGINS = [
+    os.getenv("REGISTRATION_BROWSER_URL", "http://localhost:8001"),
+    os.getenv("APPROVAL_BROWSER_URL", "http://localhost:8002"),
+    os.getenv("PAYMENTS_BROWSER_URL", "http://localhost:8003"),
+    "http://127.0.0.1:8001", "http://127.0.0.1:8002", "http://127.0.0.1:8003",
+]

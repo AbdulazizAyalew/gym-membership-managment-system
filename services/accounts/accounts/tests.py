@@ -121,3 +121,16 @@ class SignupTests(TestCase):
         response = self.client.get("/signup/")
         self.assertNotContains(response, "Your password can’t")
         self.assertNotContains(response, "Your password must contain")
+
+    def test_signout_from_other_gym_page_with_csrf(self):
+        user = get_user_model().objects.create_user(email="logout@example.test", password="Strong!Pass234")
+        browser = Client(enforce_csrf_checks=True)
+        browser.force_login(user)
+        response = browser.get("/")
+        self.assertContains(response, ">Sign out</button>")
+        self.assertNotContains(response, "Account & sign out")
+        token = browser.cookies["csrftoken"].value
+        self.assertEqual(browser.post("/logout/", HTTP_X_CSRFTOKEN=token, HTTP_ORIGIN="https://untrusted.example").status_code, 403)
+        response = browser.post("/logout/", HTTP_X_CSRFTOKEN=token, HTTP_ORIGIN="http://localhost:8001")
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(browser.get("/api/v1/auth/me/").status_code, 401)

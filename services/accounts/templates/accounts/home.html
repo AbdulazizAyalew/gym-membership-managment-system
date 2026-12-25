@@ -1,1 +1,27 @@
-{% extends 'base.html' %}{% block title %}Your account · Gym{% endblock %}{% block content %}<span class="eyebrow">Your workspace</span><h1>Welcome, {{ request.user.first_name|default:'member' }}.</h1><p class="lead">{{ request.user.email }} <span class="badge">{{ role }}</span></p>{% if role == 'admin' %}<div class="card"><h2>Manage your gym community</h2><p class="muted">Review new applications, activate paid memberships, and manage existing members.</p><a class="button" href="{{ ui_approval }}/approval/">Open admin workspace →</a></div>{% else %}<div class="grid"><section class="card"><span class="eyebrow">01 / Apply</span><h2>Membership application</h2><p class="muted">Choose your plan and send your details for review.</p><a class="button" href="{{ ui_registration }}/registration/apply/">View application →</a></section><section class="card"><span class="eyebrow">02 / Pay</span><h2>Fees & renewal</h2><p class="muted">After approval, complete your initial or renewal payment.</p><a class="button secondary" href="{{ ui_payments }}/payments/">Manage payments</a></section><section class="card"><span class="eyebrow">03 / Membership</span><h2>Your digital ID</h2><p class="muted">Check your membership status and access your QR card.</p><a class="button secondary" href="{{ ui_approval }}/approval/card/">View membership</a></section></div>{% endif %}<form method="post" action="{% url 'logout' %}" class="actions">{% csrf_token %}<button class="secondary">Sign out</button></form>{% endblock %}
+{% extends 'base.html' %}
+{% block title %}Welcome back · Gym{% endblock %}
+{% block content %}
+{% if role == 'admin' %}
+<span class="eyebrow">Admin workspace</span>
+<h1>Welcome back, {{ request.user.first_name|default:'admin' }}.</h1>
+<p class="lead">A good day starts with a well-run gym.</p>
+<section class="card"><h2>Your community</h2><p class="muted">Review applications and look after your members.</p><a class="button" href="{{ ui_approval }}/approval/">Manage memberships →</a></section>
+{% else %}
+<section class="welcome-home">
+  <div class="welcome-copy">
+    <span class="eyebrow">Good to see you</span>
+    <h1>Welcome, {{ request.user.first_name|default:'there' }}.</h1>
+    <p class="lead">Make a little time for yourself today.<br>Your next stronger day starts here.</p>
+    <a class="button" href="{{ ui_approval }}/approval/card/">My membership →</a>
+    <p class="welcome-note">Just getting started? <a href="{{ ui_registration }}/registration/apply/">Choose your membership</a></p>
+  </div>
+  <div class="welcome-art" aria-hidden="true">
+    <div class="welcome-orbit orbit-one"></div><div class="welcome-orbit orbit-two"></div>
+    <div class="welcome-motto"><span>ONE DAY<br>AT A TIME.</span><small>SHOW UP FOR YOURSELF.</small></div>
+  </div>
+</section>
+<section class="welcome-bottom"><div><span class="eyebrow">Your space</span><p>Membership, payments and renewals.<br><span class="muted">Everything you need is in the menu above.</span></p></div><span class="welcome-line" aria-hidden="true"></span><p class="muted">Small steps.<br>Lasting progress.</p></section>
+{% endif %}
+<p class="muted" style="font-size:12px">{{ request.user.email }}</p>
+
+{% endblock %}

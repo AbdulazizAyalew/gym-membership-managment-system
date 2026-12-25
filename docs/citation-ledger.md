@@ -41,3 +41,7 @@ Checkout UI: Codex replaced the redundant purpose selector with a membership-der
 Chapa v2: Codex added a private-test-key adapter, integer-cent conversion, stable idempotency keys, unique short references with a backfill migration and API-version snapshots. Official sources: https://docs.chapa.global/docs/v2/integrations/accept-payment ; https://docs.chapa.global/docs/v2/integrations/verify-payment . Unit tests passed with provider doubles; real sandbox checkout remains unverified.
 
 Checkout tab behavior: Codex changed Chapa payment forms and checkout links to open in a new tab with opener isolation. Mock and verification actions remain in the current tab.
+
+Member welcome page: Codex replaced the action-card grid with a personalized greeting, a single primary membership link and a quiet first-time application link. Decorative artwork uses CSS only; no fabricated membership data or third-party asset was added.
+
+Sign-out UI: Codex replaced the combined account/sign-out link with a dedicated POST sign-out button in shared navigation. Added explicit local trusted origins and tested cross-service sign-out with CSRF plus rejection of an unrelated origin.
