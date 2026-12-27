@@ -11,7 +11,7 @@
 <div class="workspace-columns">
   <section class="workspace-panel">
     <h2>Member check-in</h2>
-    <p>Use a connected QR scanner or paste the scanned membership code.</p>
+    <p>Scan the member’s QR code with the camera or a connected scanner, or paste the membership code.</p>
     <form method="post" id="check-in-form">
       {% csrf_token %}
       {{ scan_form.as_p }}
@@ -19,7 +19,7 @@
         <button type="submit">Check in</button>
         <button type="button" class="secondary" id="camera-toggle" hidden>Use camera</button>
       </div>
-      <video id="check-in-camera" muted playsinline hidden></video>
+      <video id="check-in-camera" data-decoder="{% static 'workspace/vendor/jsQR.js' %}" muted playsinline hidden></video>
       <p id="camera-status" role="status"></p>
     </form>
   </section>
