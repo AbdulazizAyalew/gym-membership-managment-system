@@ -1,32 +1,68 @@
 {% extends 'workspace/base.html' %}
-{% block introduction %}{% if is_admin %}Review website issues, equipment reports and member recommendations.{% else %}Report a website or equipment problem, or tell us what could be better.{% endif %}{% endblock %}
+{% block introduction %}{% if is_admin %}Review reports, filter the queue, and keep members informed as you update status.{% else %}Report an equipment or website issue, or suggest an improvement. You can track every report here.{% endif %}{% endblock %}
 {% block workspace %}
 {% for message in messages %}<p class="notice" role="status">{{ message }}</p>{% endfor %}
 <div class="{% if not is_admin %}workspace-columns workspace-even{% endif %}">
   {% if not is_admin %}
   <section class="workspace-panel" aria-labelledby="issue-title">
     <h2 id="issue-title">Send a report</h2>
-    <form method="post">{% csrf_token %}{{ issue_form.as_p }}<button type="submit">Submit report</button></form>
+    <form method="post">
+      {% csrf_token %}
+      {% for field in issue_form %}
+      <p id="issue-field-{{ field.name }}"{% if field.name == "equipment_name" %} data-category-field="equipment"{% elif field.name == "affected_page" %} data-category-field="website"{% endif %}>
+        {{ field.label_tag }}{{ field }}
+        {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
+        {% for error in field.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+      </p>
+      {% endfor %}
+      <button type="submit">Submit report</button>
+    </form>
   </section>
   {% endif %}
   <section class="workspace-panel" aria-labelledby="report-list">
     <h2 id="report-list">{% if is_admin %}Member reports{% else %}My reports{% endif %}</h2>
+    {% if is_admin %}
+    <form method="get" class="issue-filters">
+      <div class="workspace-filters">
+        {% for field in filters %}<div>{{ field.label_tag }}{{ field }}{{ field.errors }}</div>{% endfor %}
+      </div>
+      <div class="actions"><button type="submit">Filter reports</button><a href="{% url 'issues' %}">Clear filters</a></div>
+    </form>
+    {% endif %}
     <ul class="workspace-list">
       {% for issue in issue_page %}
       <li>
         <h3>{{ issue.subject }}</h3>
         <small>{{ issue.get_category_display }} · {{ issue.created_at|date:"j M Y" }} · {{ issue.get_status_display }}</small>
+        {% if is_admin %}<p><strong>Reported by:</strong> {{ issue.reporter.email }}</p>{% endif %}
+        {% if issue.equipment_name %}<p><strong>Equipment:</strong> {{ issue.equipment_name }}</p>{% endif %}
+        {% if issue.affected_page %}<p><strong>Page or reproduction steps:</strong> {{ issue.affected_page }}</p>{% endif %}
         <p class="issue-description">{{ issue.description }}</p>
+        {% if issue.status_changes.all %}
+        <ul class="issue-history" aria-label="Status change history">
+          {% for change in issue.status_changes.all %}
+          <li>{{ change.get_from_status_display }} to {{ change.get_to_status_display }} · {{ change.changed_at|date:"j M Y, H:i" }}</li>
+          {% endfor %}
+        </ul>
+        {% endif %}
         {% if is_admin %}
         <form class="issue-status actions" method="post" action="{% url 'issue-status' issue.id %}">
           {% csrf_token %}
           <div>
-            <label for="issue-status-{{ issue.id }}">Status</label>
-            <select id="issue-status-{{ issue.id }}" name="status">
-              {% for value, label in statuses %}<option value="{{ value }}"{% if issue.status == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+            <label for="issue-status-{{ issue.id }}">{% if issue.category == "equipment" %}Equipment status{% else %}Report status{% endif %}</label>
+            <select id="issue-status-{{ issue.id }}" name="status" required>
+              {% if issue.category == "equipment" %}
+              <option value="" disabled{% if issue.status != "under_maintenance" and issue.status != "repaired" %} selected{% endif %}>Choose equipment status</option>
+              <option value="under_maintenance"{% if issue.status == "under_maintenance" %} selected{% endif %}>Under maintenance</option>
+              <option value="repaired"{% if issue.status == "repaired" %} selected{% endif %}>Repaired</option>
+              {% else %}
+              <option value="open"{% if issue.status == "open" %} selected{% endif %}>Open</option>
+              <option value="reviewing"{% if issue.status == "reviewing" %} selected{% endif %}>In review</option>
+              <option value="resolved"{% if issue.status == "resolved" %} selected{% endif %}>Resolved</option>
+              {% endif %}
             </select>
           </div>
-          <button class="secondary" type="submit">Update status</button>
+          <button class="secondary" type="submit">Update {% if issue.category == "equipment" %}equipment{% else %}report{% endif %} status</button>
         </form>
         {% endif %}
       </li>
@@ -43,4 +79,16 @@
     {% endif %}
   </section>
 </div>
+{% if not is_admin %}
+<script>
+  const categorySelect = document.getElementById("id_category");
+  const updateCategoryFields = () => {
+    document.querySelectorAll("[data-category-field]").forEach((field) => {
+      field.hidden = field.dataset.categoryField !== categorySelect.value;
+    });
+  };
+  categorySelect.addEventListener("change", updateCategoryFields);
+  updateCategoryFields();
+</script>
+{% endif %}
 {% endblock %}
