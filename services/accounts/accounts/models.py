@@ -47,17 +47,32 @@ class GymIssue(models.Model):
     class Status(models.TextChoices):
         OPEN = "open", "Open"
         REVIEWING = "reviewing", "In review"
-        CLOSED = "closed", "Closed"
+        RESOLVED = "resolved", "Resolved"
+        UNDER_MAINTENANCE = "under_maintenance", "Under maintenance"
+        REPAIRED = "repaired", "Repaired"
 
     reporter = models.ForeignKey(User, on_delete=models.CASCADE)
     category = models.CharField(max_length=14, choices=Category.choices)
     subject = models.CharField(max_length=120)
     description = models.TextField(max_length=2000)
-    status = models.CharField(max_length=10, choices=Status.choices, default=Status.OPEN)
+    equipment_name = models.CharField(max_length=120, blank=True)
+    affected_page = models.TextField(max_length=1000, blank=True)
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.OPEN)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         ordering = ("-created_at", "-pk")
+
+
+class IssueStatusChange(models.Model):
+    issue = models.ForeignKey(GymIssue, on_delete=models.CASCADE, related_name="status_changes")
+    from_status = models.CharField(max_length=20, choices=GymIssue.Status.choices)
+    to_status = models.CharField(max_length=20, choices=GymIssue.Status.choices)
+    changed_by = models.ForeignKey(User, null=True, on_delete=models.SET_NULL)
+    changed_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ("-changed_at", "-pk")
 
 
 class CheckIn(models.Model):

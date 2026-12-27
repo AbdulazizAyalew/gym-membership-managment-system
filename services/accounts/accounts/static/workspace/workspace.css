@@ -86,3 +86,6 @@
 #check-in-camera[hidden] { display: none; }
 .issue-description { white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 8px; }
 .issue-status { align-items: end; }
+.issue-filters { margin-top: 14px; }
+.issue-history { margin: 8px 0; padding-left: 20px; color: var(--muted); font-size: .9rem; }
+.field-error { display: block; color: #a12b20; }

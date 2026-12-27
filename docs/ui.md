@@ -55,4 +55,6 @@ QR from Approval only for an active, unexpired membership. Admin Attendance
 accepts input from a keyboard QR scanner or a browser with native QR camera
 support. Accounts records check-ins after Approval validates the code. A
 two-minute window blocks repeat scans. Issues and check-ins are currently
-stored in Accounts. Run its migrations before loading those pages.
+stored in Accounts. Issue status updates are role-protected and retain a
+timestamped, admin-attributed history. Run its migrations before loading those
+pages.
