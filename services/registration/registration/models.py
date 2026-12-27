@@ -8,3 +8,4 @@ class Application(models.Model):
     phone = models.CharField(max_length=30)
     plan = models.CharField(max_length=9, choices=[("monthly", "Monthly"), ("quarterly", "Quarterly"), ("yearly", "Yearly")])
     submitted_at = models.DateTimeField(auto_now_add=True)
+    notification_acked_at = models.DateTimeField(null=True, editable=False)

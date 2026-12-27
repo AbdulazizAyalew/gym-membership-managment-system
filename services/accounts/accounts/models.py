@@ -2,6 +2,7 @@ import uuid
 
 from django.contrib.auth.models import AbstractUser, BaseUserManager
 from django.db import models
+from django.utils import timezone
 
 
 class UserManager(BaseUserManager):
@@ -85,3 +86,36 @@ class CheckIn(models.Model):
         constraints = [models.UniqueConstraint(
             fields=("member",), condition=models.Q(checked_out_at__isnull=True), name="one_open_visit_per_member",
         )]
+
+
+class Notification(models.Model):
+    class EmailStatus(models.TextChoices):
+        PENDING = "pending"
+        SENDING = "sending"
+        SENT = "sent"
+        FAILED = "failed"
+        CANCELLED = "cancelled"
+
+    recipient = models.ForeignKey(User, on_delete=models.CASCADE, related_name="notifications")
+    recipient_role = models.CharField(max_length=6, choices=User.Role.choices)
+    event_id = models.UUIDField()
+    kind = models.CharField(max_length=40)
+    title = models.CharField(max_length=150)
+    message = models.TextField()
+    created_at = models.DateTimeField()
+    read_at = models.DateTimeField(null=True)
+
+    # Each inbox row is also its own durable email job.
+    email_status = models.CharField(max_length=10, choices=EmailStatus.choices, default=EmailStatus.PENDING)
+    email_attempts = models.PositiveIntegerField(default=0)
+    next_attempt_at = models.DateTimeField(default=timezone.now, null=True, db_index=True)
+    emailed_at = models.DateTimeField(null=True)
+
+    class Meta:
+        ordering = ("-created_at", "-pk")
+        constraints = [
+            models.UniqueConstraint(fields=("recipient", "event_id"), name="one_notice_per_event_recipient"),
+        ]
+        indexes = [
+            models.Index(fields=("recipient", "-created_at"), name="notification_inbox_idx"),
+        ]

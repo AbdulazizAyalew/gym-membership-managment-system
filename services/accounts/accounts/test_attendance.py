@@ -144,6 +144,6 @@ class AttendanceTests(TestCase):
 
     def test_migration_closes_visits_recorded_before_checkout(self, membership_data):
         visit = CheckIn.objects.create(member=self.member)
-        import_module("accounts.migrations.0004_checkin_checkout").close_existing_visits(apps, None)
+        import_module("accounts.migrations.0005_checkin_checkout").close_existing_visits(apps, None)
         visit.refresh_from_db()
         self.assertEqual(visit.checked_out_at, visit.checked_in_at)

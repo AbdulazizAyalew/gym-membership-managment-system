@@ -9,7 +9,7 @@ def close_existing_visits(apps, schema_editor):
 
 
 class Migration(migrations.Migration):
-    dependencies = [("accounts", "0003_issue_details_and_status_history")]
+    dependencies = [("accounts", "0004_notifications")]
 
     operations = [
         migrations.AddField(

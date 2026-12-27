@@ -3,6 +3,7 @@
 No Docker, real member data or external payment provider is used.
 """
 import http.cookiejar
+from email import message_from_bytes, policy
 import os
 from pathlib import Path
 import re
@@ -16,8 +17,22 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import HTTPCookieProcessor, Request, build_opener
 
+from aiosmtpd.controller import Controller
+
 ROOT = Path(__file__).resolve().parent.parent
 SERVICES = ('accounts', 'registration', 'approval', 'payments')
+
+
+class Mailbox:
+    def __init__(self):
+        self.messages = []
+        self.available = True
+
+    async def handle_DATA(self, server, session, envelope):
+        if not self.available:
+            return '451 Temporary delivery failure'
+        self.messages.append(message_from_bytes(envelope.original_content, policy=policy.default))
+        return '250 OK'
 
 
 def browser():
@@ -42,16 +57,22 @@ def visit(browser_state, url, data=None):
 
 with tempfile.TemporaryDirectory(prefix='gym-browser-') as temporary:
     folders, ports, processes, logs = {}, {}, [], []
-    for name in SERVICES:
+    for name in (*SERVICES, "smtp"):
         with socket.socket() as sock:
             sock.bind(('127.0.0.1', 0))
             ports[name] = sock.getsockname()[1]
     urls = {name: f'http://127.0.0.1:{ports[name]}' for name in SERVICES}
     env = {**os.environ, 'DATABASE_ENGINE': 'sqlite', 'DJANGO_SECRET_KEY': 'browser-test-only',
+           'DJANGO_DEBUG': 'true', 'NOTIFICATIONS_SERVICE_KEY': 'test-notifications-only',
+           'EMAIL_HOST': '127.0.0.1', 'EMAIL_PORT': str(ports['smtp']), 'EMAIL_HOST_USER': '',
+           'EMAIL_HOST_PASSWORD': '', 'EMAIL_USE_SSL': 'false', 'EMAIL_USE_TLS': 'false',
            'ACCOUNTS_SERVICE_KEY': 'browser-test-only', 'PAYMENTS_SERVICE_KEY': 'browser-test-only',
            'PAYMENT_PROVIDER': 'mock', 'PYTHONUNBUFFERED': '1',
            **{name.upper()+'_URL': url for name, url in urls.items()},
            **{name.upper()+'_BROWSER_URL': url for name, url in urls.items()}}
+    mailbox = Mailbox()
+    smtp = Controller(mailbox, hostname='127.0.0.1', port=ports['smtp'])
+    smtp.start()
     try:
         for name in SERVICES:
             folder = Path(temporary)/name
@@ -128,6 +149,56 @@ with tempfile.TemporaryDirectory(prefix='gym-browser-') as temporary:
         _, attendance, _ = expect(member, 'accounts', '/workspace/attendance/checkout/', {})
         assert 'checked out' in attendance
         assert expect(member, 'accounts', '/workspace/attendance/occupancy/')[1] == '{"occupancy": 0}'
+        def process_notifications(*args):
+            subprocess.run([sys.executable, 'manage.py', 'process_notifications', *args],
+                           cwd=folders['accounts'], env=env, check=True)
+
+        # An offline worker can drain both durable feeds and safely poll again.
+        process_notifications()
+        process_notifications()
+        inbox = '/workspace/notifications/'
+        _, admin_page, _ = expect(admin, 'accounts', inbox)
+        assert 'Application submitted' in admin_page and 'Application approved' in admin_page
+        assert application in admin_page and urls['approval'] + '/approval/' in admin_page
+        _, member_page, _ = expect(member, 'accounts', inbox)
+        assert 'Membership activated' in member_page and 'Application approved' in member_page
+        assert 'Application submitted' not in member_page
+        read_url = re.search(r'/workspace/notifications/\d+/read/', member_page).group()
+        _, member_page, _ = expect(member, 'accounts', read_url, {})
+        assert '1 unread' in member_page
+        _, member_page, _ = expect(member, 'accounts', inbox+'read-all/', {})
+        assert 'Mark as read' not in member_page
+        assert '2 unread' in expect(admin, 'accounts', inbox)[1]
+        assert sorted((m['To'], m['Subject']) for m in mailbox.messages) == [
+            ('admin@example.test', 'Application approved'),
+            ('admin@example.test', 'Application submitted'),
+            ('member@example.test', 'Application approved'),
+            ('member@example.test', 'Membership activated'),
+        ]
+        for message in mailbox.messages:
+            if message['To'] == 'admin@example.test':
+                assert application in message.get_content()
+                assert urls['approval'] + '/approval/' in message.get_content()
+        print('PASS: private inboxes, CSRF read actions, four SMTP deliveries and no duplicates on replay')
+        # Move the isolated test membership to the reminder date in its owning service.
+        subprocess.run([sys.executable, 'manage.py', 'shell', '-c',
+                        'from datetime import timedelta; from django.utils import timezone; '
+                        'from approval.models import Membership; '
+                        'Membership.objects.update(expires_on=timezone.localdate()+timedelta(days=7))'],
+                       cwd=folders['approval'], env=env, check=True, capture_output=True)
+        mailbox.available = False
+        process_notifications()
+        reminder = 'Membership expires in 7 days'
+        assert expect(member, 'accounts', inbox)[1].count(reminder) == 1
+        assert len(mailbox.messages) == 4
+        mailbox.available = True
+        process_notifications('--email-only', '--retry-failed')
+        process_notifications()
+        assert len(mailbox.messages) == 5
+        assert mailbox.messages[-1]['To'] == 'member@example.test'
+        assert mailbox.messages[-1]['Subject'] == reminder
+        assert expect(member, 'accounts', inbox)[1].count(reminder) == 1
+        print('PASS: SMTP failure preserved the reminder, email-only retry delivered it once')
         expect(member,'registration','/registration/apply/')
         expect(member,'accounts','/')
         expired_cookie = next(cookie for cookie in member[1] if cookie.name == "sessionid")
@@ -153,6 +224,7 @@ with tempfile.TemporaryDirectory(prefix='gym-browser-') as temporary:
             print(name+':\n'+log.read()[-5000:], file=sys.stderr)
         raise
     finally:
+        smtp.stop()
         for process in processes:
             process.terminate()
         for process in processes:

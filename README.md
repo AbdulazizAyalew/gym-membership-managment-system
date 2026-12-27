@@ -20,6 +20,7 @@ Open [localhost:8000](http://localhost:8000/). Use **Join the gym** to create a 
 3. Back in the member window, open **Payments** and complete a mock payment. The default mock provider needs no Chapa account or credentials.
 4. As an admin, use the verified payment to activate the membership. The member can then display or download their QR code from **Attendance**.
 5. As an admin, open **Attendance** and scan the QR code to check the member in. The member checks out from their own **Attendance** page.
+6. Open **Notifications** in each window. Within a worker cycle (normally 30 seconds), admins see the submission and decision, and the member sees the decision and activation. Check the email copies in [Mailpit](http://localhost:8025/). The local stack keeps mail on your computer.
 
 Accounts manages one shared browser session for all four services. Use `localhost` throughout the flow, since a cookie set for `localhost` is separate from one set for `127.0.0.1`. Sessions expire after 12 hours by default, and signing out ends the session across the app.
 
@@ -32,7 +33,7 @@ Accounts manages one shared browser session for all four services. Use `localhos
 | Approval | Application decisions, membership status, and membership QR codes | 8002 | [services/approval](services/approval/) |
 | Payments | Fees, payment orders, and payment verification | 8003 | [services/payments](services/payments/) |
 
-The Accounts workspace also contains Attendance and Issues. Notifications and Reports have screens ready for backend integration. The [contributor guide](docs/contributing.md) links to the code and the handoff ticket for each workspace.
+The Accounts workspace also contains Attendance, Issues and Notifications. The [notification worker](docs/issues/notifications.md) collects events, schedules reminders through Approval and delivers email. Reports has a screen ready for backend integration. The [contributor guide](docs/contributing.md) links to each workspace.
 
 Use a branch for your component. Start just your service while developing and use its isolated SQLite tests to work without a running stack. Services communicate through [documented HTTP contracts](contracts/) and own their own database tables. Run the full stack when testing a flow that crosses components.
 

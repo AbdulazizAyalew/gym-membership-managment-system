@@ -10,7 +10,7 @@ Payments owns the new service-key-protected, account-filtered verified-payment l
 
 To explain the code: templates show data; forms validate user input; views check roles and route requests; services enforce rules; clients call contracts; models store data. Each part has one job.
 
-Run docker compose up --build -d, then open http://localhost:8000/. A member creates an account, opens Profile → Application, waits for review, pays, and views their ID. Admins review applications and apply verified payments from lists. The sidebar follows the current role. Reports, notification delivery, attendance and equipment workflows still need their component APIs.
+Run docker compose up --build -d, then open http://localhost:8000/. A member creates an account, opens Profile → Application, waits for review, pays, and views their ID. Admins review applications and apply verified payments from lists. The sidebar follows the current role.
 
 Verification: 10 accounts tests, 9 approval tests, 11 payment tests and 3 registration tests passed (33 total), plus the payment-to-approval contract test. Tests cover sign-up privilege escalation, duplicate/weak credentials, CSRF, rendered admin lists and payment-list privacy. Templates render through Django's test client. Browser screenshot validation was blocked by Chromium sandbox restrictions; live Docker and mobile visual checks remain pending. No migrations were added for this UI step.
 
@@ -18,14 +18,13 @@ Verification: 10 accounts tests, 9 approval tests, 11 payment tests and 3 regist
 
 Navigation now reads identity already validated by the view; rendering an error page never makes another identity HTTP call. This removes a registration error path where a missing top-level client import could cause an exception during error rendering. Payments treats approval's 404 as no membership rather than an upstream outage, and hides checkout until approval. Error-page navigation follows the known role. Unexpected server errors are sent to container logs with DEBUG disabled.
 
-Run `python scripts/test_browser_flow.py` to start four real HTTP Django services with temporary SQLite databases and exercise sign-up, cookie-preserving cross-service navigation, CSRF-protected registration, admin review, mock settlement and activation. The test does not replace HTTP transport. Docker/PostgreSQL execution still needs validation on the user's machine.
+Install the service requirements and `requirements-dev.txt`, then run `python scripts/test_browser_flow.py` to start four real HTTP Django services with temporary SQLite databases and a local SMTP receiver. It exercises sign-up, cookie-preserving navigation, registration, admin review, mock settlement, activation, both inboxes and a failed reminder email followed by a successful retry.
 
 ## Component workspaces
 
-Accounts serves these pages behind its existing session. The component services
-will own their records and publish interfaces for the Accounts UI to consume.
-Notifications and reports show unavailable states while their component APIs are pending. The report filter form retains and validates URL criteria
-today. No sample records are shown.
+Accounts serves these pages behind its existing session. Notifications lists the
+current user's messages newest first. Marking one or all as read uses CSRF-protected
+POST forms. The report filter form retains and validates URL criteria while its API is pending.
 
 | Workspace | Member | Admin | Backend ticket draft |
 | --- | --- | --- | --- |
@@ -66,7 +65,7 @@ Checkout does not need an active membership.
 Occupancy is the number of open visits. Signed-in pages refresh it every ten
 seconds from `GET /workspace/attendance/occupancy/`, which returns
 `{"occupancy": <count>}`. Visits recorded before checkout existed are closed at
-their check-in time by migration `0004_checkin_checkout`.
+their check-in time by migration `0005_checkin_checkout`.
 
 Issues and check-ins are currently
 stored in Accounts. Issue status updates are role-protected and retain a
