@@ -2,7 +2,7 @@
 {% load static %}
 {% block introduction %}{% if is_admin %}Scan a member’s QR code to check them in.{% else %}Show your QR code at the front desk and view your recent visits.{% endif %}{% endblock %}
 {% block workspace %}
-{% for message in messages %}<p class="notice" role="status">{{ message }}</p>{% endfor %}
+{% for message in messages %}<p class="notice{% if message.level_tag == 'warning' %} warning{% endif %}" role="status">{{ message }}</p>{% endfor %}
 {% if is_admin %}
 <div class="workspace-columns">
   <section class="workspace-panel">
@@ -21,7 +21,7 @@
   </section>
   <aside class="workspace-panel">
     <h2>Entry requirements</h2>
-    <p>Members need an active, unexpired membership. Repeat scans within two minutes count as one visit.</p>
+    <p>Members need an active, unexpired membership. A member who is already checked in can’t be checked in again while that visit is open.</p>
   </aside>
 </div>
 <script src="{% static 'workspace/scanner.js' %}" defer></script>

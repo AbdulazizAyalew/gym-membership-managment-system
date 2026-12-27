@@ -9,6 +9,7 @@ from django.db import transaction
 from django.db.models.functions import TruncWeek
 from django.shortcuts import redirect, render
 from django.utils import timezone
+from django.utils.formats import date_format
 from django.views.decorators.http import require_http_methods
 
 from ..approval_client import ApprovalUnavailable, membership_data
@@ -86,10 +87,13 @@ def record_check_in(request, member_id):
         ).first()
         if not member:
             return False
-        cutoff = timezone.now() - timedelta(minutes=2)
-        if CheckIn.objects.filter(member=member, checked_in_at__gte=cutoff).exists():
-            messages.info(request, "Already checked in. No duplicate visit was recorded.")
+        name = member.get_full_name() or member.email
+        visit, created = CheckIn.objects.get_or_create(member=member, checked_out_at=None)
+        if created:
+            messages.success(request, f"{name} is checked in.")
         else:
-            CheckIn.objects.create(member=member)
-            messages.success(request, "Check-in recorded.")
+            since = date_format(timezone.localtime(visit.checked_in_at), "j M Y, H:i")
+            messages.warning(
+                request, f"{name} is already checked in since {since}. No new visit was recorded.",
+            )
     return True
