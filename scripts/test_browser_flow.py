@@ -110,6 +110,24 @@ with tempfile.TemporaryDirectory(prefix='gym-browser-') as temporary:
         expect(admin,'approval',f'/approval/memberships/{membership}/actions/',{'action':'activate','payment_id':payment,'ui':'1'})
         _, card, _ = expect(member,'approval','/approval/card/')
         assert 'Membership is valid.' in card
+        _, attendance, _ = expect(member, 'accounts', '/workspace/attendance/')
+        assert 'Download QR code' in attendance
+        _, qr, _ = expect(member, 'approval', '/approval/card/qr.svg')
+        assert '<svg' in qr
+        # The QR holds only this token, so read it from Approval instead of decoding the image.
+        code = subprocess.run([sys.executable, 'manage.py', 'shell', '-v', '0', '-c',
+            "from approval.models import Membership; print(Membership.objects.get().qr_token)"],
+            cwd=folders['approval'], env=env, check=True, capture_output=True, text=True).stdout.strip()
+        expect(admin, 'accounts', '/workspace/attendance/')
+        expect(admin, 'accounts', '/workspace/attendance/', {'membership_code': str(uuid.uuid4())}, status=400)
+        _, scanned, _ = expect(admin, 'accounts', '/workspace/attendance/', {'membership_code': code})
+        assert 'Demo Member is checked in.' in scanned
+        _, scanned, _ = expect(admin, 'accounts', '/workspace/attendance/', {'membership_code': code})
+        assert 'Demo Member is already checked in' in scanned
+        assert expect(member, 'accounts', '/workspace/attendance/occupancy/')[1] == '{"occupancy": 1}'
+        _, attendance, _ = expect(member, 'accounts', '/workspace/attendance/checkout/', {})
+        assert 'checked out' in attendance
+        assert expect(member, 'accounts', '/workspace/attendance/occupancy/')[1] == '{"occupancy": 0}'
         expect(member,'registration','/registration/apply/')
         expect(member,'accounts','/')
         expired_cookie = next(cookie for cookie in member[1] if cookie.name == "sessionid")
@@ -128,7 +146,7 @@ with tempfile.TemporaryDirectory(prefix='gym-browser-') as temporary:
             assert final_url.startswith(urls['accounts'] + '/login/?next='), (service, final_url)
             assert 'Sign in' in html
             replay[1].set_cookie(expired_cookie)
-        print('PASS: real HTTP signup -> application -> approval -> mock payment -> activation -> membership; cookies and CSRF preserved; logout revokes access across services')
+        print('PASS: real HTTP signup -> application -> approval -> mock payment -> activation -> membership -> check-in -> checkout; cookies and CSRF preserved; logout revokes access across services')
     except Exception:
         for name, log in logs:
             log.flush(); log.seek(0)
