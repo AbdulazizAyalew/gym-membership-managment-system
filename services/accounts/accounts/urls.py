@@ -10,6 +10,7 @@ urlpatterns = [
     path("workspace/notifications/<int:pk>/read/", notifications.mark_read, name="notification-read"),
     path("workspace/attendance/", attendance.attendance, name="attendance"),
     path("workspace/reports/", reports.reports, name="reports"),
+    path("workspace/reports/export.pdf", reports.export_pdf, name="reports-export-pdf"),
     path("workspace/issues/", issues.issues, name="issues"),
     path("workspace/issues/<int:issue_id>/status/", issues.update_issue, name="issue-status"),
     path("workspace/equipment/", RedirectView.as_view(pattern_name="issues"), name="equipment"),

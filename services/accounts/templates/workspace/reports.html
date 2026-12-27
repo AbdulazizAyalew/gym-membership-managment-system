@@ -4,7 +4,11 @@
 <section class="workspace-panel" aria-labelledby="membership-report">
   <div class="workspace-panel-heading">
     <h2 id="membership-report">Membership report</h2>
-    <button type="button" class="secondary" disabled>Export PDF</button>
+    {% if filters_valid and not memberships_unavailable %}
+      <a class="button secondary" href="{% url 'reports-export-pdf' %}{% if export_query %}?{{ export_query }}{% endif %}">Export PDF</a>
+    {% else %}
+      <button type="button" class="secondary" disabled>Export PDF</button>
+    {% endif %}
   </div>
   <form method="get">
     <div class="workspace-filters">
@@ -12,21 +16,162 @@
         <div>{{ field.label_tag }}{{ field }}{{ field.errors }}</div>
       {% endfor %}
     </div>
-    <div class="actions"><button type="submit">Apply filters</button><a href="{% url 'reports' %}">Clear filters</a></div>
+    <div class="actions">
+      <button type="submit">Apply filters</button>
+      <a href="{% url 'reports' %}">Clear filters</a>
+    </div>
   </form>
-  <div class="workspace-state workspace-results">
-    <strong>Report results are coming soon</strong>
-    <p>Filters set the report criteria. Results and PDF export will be available once reporting is connected.</p>
-  </div>
+
+  <p class="report-note">
+    <strong>Date filter:</strong> Membership expiry date (<code>expires_on</code>, inclusive, Africa/Addis_Ababa). Memberships without an expiry date are excluded when a date range is set.
+    <strong>Derived expired status:</strong> Active memberships with an expiry date on or before today are shown as Expired.
+  </p>
+
+  {% if not filters_valid %}
+    <div class="notice warning workspace-results" role="alert">
+      <strong>Invalid report filters</strong>
+      <p>Fix the highlighted filter errors above to view matching memberships, export a PDF, or load the usage heat map.</p>
+    </div>
+  {% elif memberships_unavailable %}
+    <div class="notice warning workspace-results" role="alert">
+      <strong>Membership data is temporarily unavailable</strong>
+      <p>Try again shortly. PDF export is disabled until membership records can be retrieved from Approval.</p>
+    </div>
+  {% else %}
+    <div class="report-summary workspace-results">
+      <span><strong>Date range:</strong> {{ criteria_summary.date_range }}</span>
+      <span><strong>Plan:</strong> {{ criteria_summary.plan }}</span>
+      <span><strong>Status:</strong> {{ criteria_summary.status }}</span>
+      <span><strong>Matches:</strong> {{ membership_count }}</span>
+    </div>
+
+    {% if memberships %}
+      <div class="report-table-wrap">
+        <table class="report-table">
+          <caption class="workspace-visually-hidden">Filtered membership records</caption>
+          <thead>
+            <tr>
+              <th scope="col">Member</th>
+              <th scope="col">Plan</th>
+              <th scope="col">Status</th>
+              <th scope="col">Expiry date</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in memberships %}
+              <tr>
+                <td>{{ row.full_name }}</td>
+                <td>{{ row.plan_label }}</td>
+                <td>
+                  <span class="badge {{ row.status }}">{{ row.status_label }}</span>
+                  {% if row.derived_expired %}<small class="report-derived-note">Active record</small>{% endif %}
+                </td>
+                <td>{{ row.expires_on_display }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="workspace-state workspace-results">
+        <strong>No matching memberships</strong>
+        <p>No memberships match the selected criteria.</p>
+      </div>
+    {% endif %}
+  {% endif %}
 </section>
-<div class="workspace-columns workspace-even">
-  <section class="workspace-panel">
-    <h2>Busiest weekdays</h2>
-    <div class="workspace-state"><p>Visits by weekday will appear once attendance is connected.</p></div>
-  </section>
-  <section class="workspace-panel">
-    <h2>Busiest hours</h2>
-    <div class="workspace-state"><p>Visits by hour will use the gym’s local time.</p></div>
-  </section>
-</div>
+
+<section class="workspace-panel" aria-labelledby="usage-heatmap">
+  <div class="workspace-panel-heading">
+    <h2 id="usage-heatmap">Gym usage heat map</h2>
+    {% if usage %}
+      <span class="muted">{{ usage.total_visits }} accepted visit{{ usage.total_visits|pluralize }}</span>
+    {% endif %}
+  </div>
+  <p class="report-note">
+    Uses accepted attendance check-ins aggregated in <strong>Africa/Addis_Ababa</strong>.
+    Only the <strong>From</strong> / <strong>To</strong> date range above applies here (inclusive); plan and membership status apply only to the membership report.
+  </p>
+
+  {% if not filters_valid %}
+    <div class="workspace-state workspace-results">
+      <p>Fix the date range above to view gym usage.</p>
+    </div>
+  {% elif attendance_unavailable %}
+    <div class="notice warning workspace-results" role="alert">
+      <strong>Attendance data is temporarily unavailable</strong>
+      <p>Accepted check-in records could not be read right now. Try again shortly.</p>
+    </div>
+  {% else %}
+    <div class="report-summary workspace-results">
+      <span><strong>Date range:</strong> {{ criteria_summary.date_range }}</span>
+      <span>
+        <strong>Busiest weekday{{ usage.busiest_weekdays|pluralize }}:</strong>
+        {% if usage.busiest_weekdays %}
+          {% for day in usage.busiest_weekdays %}{% if not forloop.first %}, {% endif %}{{ day.label }}{% endfor %}
+          ({{ usage.busiest_weekday_count }})
+        {% else %}
+          None
+        {% endif %}
+      </span>
+      <span>
+        <strong>Busiest hour{{ usage.busiest_hours|pluralize }}:</strong>
+        {% if usage.busiest_hours %}
+          {% for slot in usage.busiest_hours %}{% if not forloop.first %}, {% endif %}{{ slot.label }}{% endfor %}
+          ({{ usage.busiest_hour_count }})
+        {% else %}
+          None
+        {% endif %}
+      </span>
+    </div>
+
+    {% if usage.total_visits == 0 %}
+      <p class="muted report-empty-hint">No accepted check-ins fall in this date range.</p>
+    {% endif %}
+
+    <div class="heatmap-scroll">
+      <table class="heatmap-table" aria-label="Accepted attendance check-ins by weekday and hour in Africa/Addis_Ababa">
+        <thead>
+          <tr>
+            <th scope="col" class="heatmap-corner">Day \ Hour</th>
+            {% for hour_label in usage.hours %}
+              <th scope="col" title="{{ hour_label }}:00–{{ hour_label }}:59 EAT">{{ hour_label }}</th>
+            {% endfor %}
+            <th scope="col" class="heatmap-total-head">Total</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for day in usage.rows %}
+            <tr>
+              <th scope="row" class="heatmap-day" title="{{ day.full_label }}">{{ day.label }}</th>
+              {% for cell in day.cells %}
+                <td class="heatmap-cell heat-{{ cell.level }}" title="{{ cell.title }}" aria-label="{{ cell.title }}">{{ cell.count }}</td>
+              {% endfor %}
+              <td class="heatmap-total">{{ day.total }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+        <tfoot>
+          <tr>
+            <th scope="row" class="heatmap-day">Total</th>
+            {% for slot in usage.hour_totals %}
+              <td class="heatmap-total" title="{{ slot.label }}: {{ slot.count }} visit{{ slot.count|pluralize }}">{{ slot.count }}</td>
+            {% endfor %}
+            <td class="heatmap-total">{{ usage.total_visits }}</td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+
+    <div class="heatmap-legend" aria-hidden="true">
+      <span>Less busy</span>
+      <span class="heatmap-swatch heat-0">0</span>
+      <span class="heatmap-swatch heat-1"></span>
+      <span class="heatmap-swatch heat-2"></span>
+      <span class="heatmap-swatch heat-3"></span>
+      <span class="heatmap-swatch heat-4"></span>
+      <span>Busiest{% if usage.max_cell %} ({{ usage.max_cell }} max){% endif %}</span>
+    </div>
+  {% endif %}
+</section>
 {% endblock %}

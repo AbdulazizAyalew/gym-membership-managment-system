@@ -94,3 +94,26 @@
 .issue-filters { margin-top: 14px; }
 .issue-history { margin: 8px 0; padding-left: 20px; color: var(--muted); font-size: .9rem; }
 .field-error { display: block; color: #a12b20; }
+.report-note { margin: 14px 0 0; font-size: .88rem; color: var(--muted); }
+.report-summary { display: flex; flex-wrap: wrap; gap: 8px 20px; padding: 12px 14px; border-radius: 9px; background: #f0f2e8; font-size: .9rem; }
+.report-table-wrap { margin-top: 14px; overflow-x: auto; }
+.report-table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+.report-table th, .report-table td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+.report-table th { font-size: .8rem; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); background: #f7f8f3; }
+.report-derived-note { display: inline-block; margin-left: 6px; font-size: .78rem; color: var(--muted); }
+.badge.expired { color: #832e26; background: #f9e5e0; }
+.report-empty-hint { margin: 12px 0 0; font-size: .9rem; }
+.heatmap-scroll { margin-top: 14px; overflow-x: auto; }
+.heatmap-table { width: 100%; min-width: 760px; border-collapse: separate; border-spacing: 3px; font-size: .78rem; }
+.heatmap-table th { font-weight: 700; color: var(--muted); padding: 4px 2px; text-align: center; }
+.heatmap-table .heatmap-corner { text-align: left; min-width: 68px; white-space: nowrap; }
+.heatmap-table .heatmap-day { text-align: left; font-weight: 700; color: var(--ink); padding-right: 6px; white-space: nowrap; }
+.heatmap-cell { min-width: 26px; height: 32px; text-align: center; border-radius: 5px; font-variant-numeric: tabular-nums; }
+.heatmap-total, .heatmap-total-head { font-weight: 700; text-align: center; color: var(--ink); padding: 4px 6px; background: #f7f8f3; border-radius: 5px; font-variant-numeric: tabular-nums; }
+.heat-0 { background: #f0f2e8; color: #5f6559; }
+.heat-1 { background: #dce8c9; color: #232620; }
+.heat-2 { background: #9ec086; color: #1d241b; }
+.heat-3 { background: #4c7a45; color: #fff; }
+.heat-4 { background: #234027; color: #fff; }
+.heatmap-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 12px; font-size: .82rem; color: var(--muted); }
+.heatmap-swatch { display: inline-grid; place-items: center; width: 22px; height: 18px; border-radius: 4px; font-size: .68rem; }
