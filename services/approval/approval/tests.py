@@ -181,3 +181,51 @@ class ApprovalTests(TestCase):
         self.assertContains(unavailable, "Payment status unavailable")
         self.assertNotContains(unavailable, "Open payments")
         self.assertEqual(unavailable.context["progress_steps"][2]["state"], "unavailable")
+
+    @patch("approval.views.caller")
+    def test_memberships_list_requires_admin_and_derives_expired_status(self, caller):
+        from datetime import timedelta
+        from django.utils import timezone
+
+        today = timezone.localdate()
+        active_future = Membership.objects.create(
+            application_id=uuid.uuid4(), account_id=uuid.uuid4(), full_name="Active Member",
+            plan="monthly", status=Membership.Status.ACTIVE, expires_on=today + timedelta(days=1),
+            reviewed_by=self.admin_id,
+        )
+        expired_today = Membership.objects.create(
+            application_id=uuid.uuid4(), account_id=uuid.uuid4(), full_name="Boundary Expired",
+            plan="quarterly", status=Membership.Status.ACTIVE, expires_on=today,
+            reviewed_by=self.admin_id,
+        )
+        suspended = Membership.objects.create(
+            application_id=uuid.uuid4(), account_id=uuid.uuid4(), full_name="Suspended Member",
+            plan="yearly", status=Membership.Status.SUSPENDED, expires_on=today - timedelta(days=5),
+            reviewed_by=self.admin_id,
+        )
+        awaiting = Membership.objects.create(
+            application_id=uuid.uuid4(), account_id=uuid.uuid4(), full_name="Pending Member",
+            plan="monthly", status=Membership.Status.AWAITING_PAYMENT, expires_on=None,
+            reviewed_by=self.admin_id,
+        )
+
+        url = "/approval/api/v1/memberships/"
+        caller.return_value = None
+        self.assertEqual(self.client.get(url).status_code, 401)
+        caller.return_value = {"id": str(active_future.account_id), "role": "member"}
+        self.assertEqual(self.client.get(url).status_code, 403)
+
+        caller.return_value = {"id": str(self.admin_id), "role": "admin"}
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("no-store", response["Cache-Control"])
+        by_id = {item["id"]: item for item in response.json()["memberships"]}
+        self.assertEqual(by_id[str(active_future.id)]["effective_status"], "active")
+        self.assertEqual(by_id[str(expired_today.id)]["status"], "active")
+        self.assertEqual(by_id[str(expired_today.id)]["effective_status"], "expired")
+        self.assertEqual(by_id[str(expired_today.id)]["expires_on"], today.isoformat())
+        self.assertEqual(by_id[str(suspended.id)]["effective_status"], "suspended")
+        self.assertIsNone(by_id[str(awaiting.id)]["expires_on"])
+        self.assertEqual(by_id[str(awaiting.id)]["effective_status"], "awaiting_payment")
+        self.assertNotIn("qr_token", by_id[str(active_future.id)])
+        self.assertNotIn("reviewed_by", by_id[str(active_future.id)])

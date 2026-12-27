@@ -189,6 +189,33 @@ def own_membership(request):
 
 
 @require_GET
+@never_cache
+@admin_action
+def memberships(request, user):
+    today = timezone.localdate()
+    records = [
+        {
+            "id": str(membership.id),
+            "application_id": str(membership.application_id),
+            "account_id": str(membership.account_id),
+            "full_name": membership.full_name,
+            "plan": membership.plan,
+            "status": membership.status,
+            "expires_on": membership.expires_on.isoformat() if membership.expires_on else None,
+            "effective_status": (
+                "expired"
+                if membership.status == Membership.Status.ACTIVE
+                and membership.expires_on
+                and membership.expires_on <= today
+                else membership.status
+            ),
+        }
+        for membership in Membership.objects.order_by("full_name", "id")
+    ]
+    return JsonResponse({"memberships": records}, headers={"Cache-Control": "private, no-store"})
+
+
+@require_GET
 def check_in_membership(request):
     try:
         user = caller(request)

@@ -23,6 +23,35 @@ paths:
         '401': {description: Login required}
         '404': {description: No membership}
         '503': {description: Accounts unavailable}
+  /approval/api/v1/memberships/:
+    get:
+      summary: Admin lists memberships for reporting
+      responses:
+        '200':
+          description: Membership records ordered by name
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [memberships]
+                properties:
+                  memberships:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, application_id, account_id, full_name, plan, status, expires_on, effective_status]
+                      properties:
+                        id: {type: string, format: uuid}
+                        application_id: {type: string, format: uuid}
+                        account_id: {type: string, format: uuid}
+                        full_name: {type: string}
+                        plan: {type: string, enum: [monthly, quarterly, yearly]}
+                        status: {type: string, enum: [awaiting_payment, rejected, active, suspended, exited]}
+                        expires_on: {type: string, format: date, nullable: true}
+                        effective_status: {type: string, enum: [awaiting_payment, rejected, active, expired, suspended, exited]}
+        '401': {description: Login required}
+        '403': {description: Admin required}
+        '503': {description: Accounts unavailable}
   /approval/applications/{application_id}/review/:
     parameters:
       - {name: application_id, in: path, required: true, schema: {type: string, format: uuid}}
