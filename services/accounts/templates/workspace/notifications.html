@@ -1,16 +1,59 @@
 {% extends 'workspace/base.html' %}
-{% block introduction %}{% if is_admin %}Updates for gym administrators.{% else %}Keep up with your application, membership changes and renewal reminders.{% endif %}{% endblock %}
+{% block introduction %}{% if is_admin %}Follow new applications and review decisions.{% else %}Keep up with your application, membership changes and renewal reminders.{% endif %}{% endblock %}
 {% block workspace %}
 <div class="{% if not is_admin %}workspace-columns{% endif %}">
   <section class="workspace-panel" aria-labelledby="inbox-title">
     <div class="workspace-panel-heading">
-      <h2 id="inbox-title">{% if is_admin %}Admin inbox{% else %}Inbox{% endif %}</h2>
-      <button type="button" class="secondary" disabled>Mark all as read</button>
+      <h2 id="inbox-title">{% if is_admin %}Admin inbox{% else %}Inbox{% endif %}{% if unread %} <span class="badge active">{{ unread }} unread</span>{% endif %}</h2>
+      {% if unread %}
+      <form method="post" action="{% url 'notifications-read-all' %}">
+        {% csrf_token %}
+        <input type="hidden" name="page" value="{{ page.number }}">
+        <button type="submit" class="secondary">Mark all as read</button>
+      </form>
+      {% endif %}
     </div>
+    {% if unavailable %}
+    <div class="workspace-state" role="alert">
+      <strong>Inbox temporarily unavailable</strong>
+      <p><a href="{% url 'notifications' %}">Try again</a> in a moment.</p>
+    </div>
+    {% elif page %}
+    <ul class="workspace-list inbox">
+      {% for notice in page %}
+      <li>
+        <div class="workspace-panel-heading">
+          <h3>{{ notice.title }}</h3>
+          {% if notice.read_at %}<span class="badge">Read</span>{% else %}<span class="badge active">Unread</span>{% endif %}
+        </div>
+        <small><time datetime="{{ notice.created_at|date:'c' }}">{{ notice.created_at|date:"M j, Y · H:i T" }}</time></small>
+        <p>{{ notice.message }}</p>
+        <div class="actions">
+          {% if is_admin %}<a href="{{ ui_approval }}/approval/">Manage members</a>{% else %}<a href="{{ ui_approval }}/approval/card/">View membership</a>{% endif %}
+          {% if not notice.read_at %}
+          <form method="post" action="{% url 'notification-read' notice.pk %}">
+            {% csrf_token %}
+            <input type="hidden" name="page" value="{{ page.number }}">
+            <button type="submit" class="secondary">Mark as read</button>
+          </form>
+          {% endif %}
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+    {% if page.has_other_pages %}
+    <nav class="actions" aria-label="Inbox pages">
+      {% if page.has_previous %}<a href="?page={{ page.previous_page_number }}">Newer</a>{% endif %}
+      <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+      {% if page.has_next %}<a href="?page={{ page.next_page_number }}">Older</a>{% endif %}
+    </nav>
+    {% endif %}
+    {% else %}
     <div class="workspace-state">
-      <strong>Your inbox is coming soon</strong>
-      <p>Messages and reading controls will appear here when notifications are available.</p>
+      <strong>No notifications yet</strong>
+      <p>{% if is_admin %}New applications and decisions will appear here.{% else %}Your updates will appear here.{% endif %}</p>
     </div>
+    {% endif %}
   </section>
   {% if not is_admin %}
   <aside class="workspace-panel">

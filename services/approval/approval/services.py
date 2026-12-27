@@ -8,7 +8,9 @@ class InvalidTransition(Exception):
     pass
 
 def emit(membership, kind):
-    NotificationEvent.objects.create(membership_id=membership.id, kind=kind)
+    NotificationEvent.objects.create(
+        membership_id=membership.id, kind=kind, expires_on=membership.expires_on,
+    )
 
 def add_months(day, months):
     month_index = day.year * 12 + day.month - 1 + months

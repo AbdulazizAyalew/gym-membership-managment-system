@@ -9,9 +9,9 @@ Create a branch for your component and run its tests before opening a pull reque
 | Approval | `services/approval/approval/` | 8002 |
 | Payments | `services/payments/payments/` | 8003 |
 
-The [workspaces](ui.md) share the Accounts session. Work in the component's own Python module and template. Notifications and Reports still need their API implementations. Attendance and Issues already have local storage and are separate modules.
+The [workspaces](ui.md) share the Accounts session. Work in the component's own Python module and template. Attendance, Issues and Notifications use Accounts storage. Reports still needs its API implementation.
 
-- [Notifications](issues/notifications.md) → `accounts/workspace/notifications.py` and `templates/workspace/notifications.html` within Accounts.
+- [Notifications](issues/notifications.md) → `accounts/workspace/notifications.py` and `templates/workspace/notifications.html` within Accounts. The worker uses the [Registration and Approval feeds](../contracts/notifications.md).
 - [Reports](issues/reports.md) → `accounts/workspace/reports.py` and `templates/workspace/reports.html` within Accounts.
 - [Attendance](issues/attendance.md) → `accounts/workspace/attendance.py` and `templates/workspace/attendance.html` within Accounts.
 - [Issues and equipment follow-up](issues/equipment-maintenance.md) → `accounts/workspace/issues.py` and `templates/workspace/issues.html` within Accounts.

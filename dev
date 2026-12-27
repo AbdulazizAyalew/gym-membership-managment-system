@@ -21,7 +21,7 @@ compose() {
 
 component() {
     case "$1" in
-        accounts|registration|approval|payments) ;;
+        accounts|registration|approval|payments|notifications) ;;
         *) printf 'Unknown component: %s\n' "$1" >&2; usage >&2; exit 2 ;;
     esac
 }
@@ -42,7 +42,7 @@ if [ ! -f .env ]; then
         set -C
         while IFS= read -r line || [ -n "$line" ]; do
             case "$line" in
-                DJANGO_SECRET_KEY=*|ACCOUNTS_SERVICE_KEY=*|PAYMENTS_SERVICE_KEY=*)
+                DJANGO_SECRET_KEY=*|ACCOUNTS_SERVICE_KEY=*|PAYMENTS_SERVICE_KEY=*|NOTIFICATIONS_SERVICE_KEY=*)
                     secret=$(od -An -N32 -tx1 /dev/urandom | tr -d ' 
 ')
                     [ "${#secret}" -eq 64 ] || exit 1
@@ -54,6 +54,13 @@ if [ ! -f .env ]; then
             esac
         done < .env.example > .env
     )
+fi
+
+# Upgrade existing development environments without replacing any settings.
+if ! grep -q '^NOTIFICATIONS_SERVICE_KEY=' .env; then
+    secret=$(od -An -N32 -tx1 /dev/urandom | tr -d '[:space:]')
+    [ "${#secret}" -eq 64 ] || exit 1
+    printf '\nNOTIFICATIONS_SERVICE_KEY=%s\n' "$secret" >> .env
 fi
 
 case "$command" in

@@ -73,6 +73,11 @@
 .workspace-list li { padding: 11px 0; border-top: 1px solid var(--line); }
 .workspace-list li:last-child { padding-bottom: 0; }
 .workspace-list small { display: block; }
+.inbox li { padding-block: 20px; overflow-wrap: anywhere; }
+.inbox .workspace-panel-heading { align-items: center; margin-bottom: 3px; }
+.inbox h3 { font-size: 1.06rem; }
+.inbox p { margin: 9px 0; color: var(--ink); }
+.inbox .actions { justify-content: space-between; margin-top: 12px; }
 .workspace-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr)); gap: 12px; }
 .workspace-results { margin-top: 18px; }
 .workspace-even { grid-template-columns: repeat(2, minmax(0, 1fr)); }
