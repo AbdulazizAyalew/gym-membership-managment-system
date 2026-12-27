@@ -6,6 +6,8 @@ from .workspace import attendance, issues, notifications, reports
 
 urlpatterns = [
     path("workspace/notifications/", notifications.notifications, name="notifications"),
+    path("workspace/notifications/read-all/", notifications.mark_read, name="notifications-read-all"),
+    path("workspace/notifications/<int:pk>/read/", notifications.mark_read, name="notification-read"),
     path("workspace/attendance/", attendance.attendance, name="attendance"),
     path("workspace/reports/", reports.reports, name="reports"),
     path("workspace/issues/", issues.issues, name="issues"),
