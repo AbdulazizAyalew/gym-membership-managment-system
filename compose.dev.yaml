@@ -1,0 +1,64 @@
+x-django-dev: &django-dev
+  command: sh -c "python manage.py migrate --noinput && exec python manage.py runserver 0.0.0.0:8000"
+  working_dir: /app
+
+x-django-build: &django-build
+  context: .
+  dockerfile: Dockerfile.dev
+
+x-django-build-args: &django-build-args
+  GYM_PIP_INDEX_URL: ${GYM_PIP_INDEX_URL:-https://pypi.org/simple}
+
+x-django-environment: &django-environment
+  DJANGO_DEBUG: "true"
+  DJANGO_BROWSER_RELOAD: "true"
+  SHARED_UI_DIR: /shared-ui
+
+services:
+  accounts:
+    <<: *django-dev
+    build:
+      <<: *django-build
+      args:
+        <<: *django-build-args
+        COMPONENT: accounts
+    environment: *django-environment
+    volumes:
+      - ./services/accounts:/app:ro
+      - ./ui:/shared-ui:ro
+
+  registration:
+    <<: *django-dev
+    build:
+      <<: *django-build
+      args:
+        <<: *django-build-args
+        COMPONENT: registration
+    environment: *django-environment
+    volumes:
+      - ./services/registration:/app:ro
+      - ./ui:/shared-ui:ro
+
+  approval:
+    <<: *django-dev
+    build:
+      <<: *django-build
+      args:
+        <<: *django-build-args
+        COMPONENT: approval
+    environment: *django-environment
+    volumes:
+      - ./services/approval:/app:ro
+      - ./ui:/shared-ui:ro
+
+  payments:
+    <<: *django-dev
+    build:
+      <<: *django-build
+      args:
+        <<: *django-build-args
+        COMPONENT: payments
+    environment: *django-environment
+    volumes:
+      - ./services/payments:/app:ro
+      - ./ui:/shared-ui:ro

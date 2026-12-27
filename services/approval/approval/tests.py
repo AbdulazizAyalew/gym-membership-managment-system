@@ -104,3 +104,80 @@ class ApprovalTests(TestCase):
         response = self.client.get("/approval/")
         self.assertContains(response, "Activate membership")
         self.assertNotContains(response, 'name="application_id"')
+
+    @patch("approval.views.caller")
+    def test_qr_download_and_check_in_require_current_roles_and_membership(self, caller):
+        from datetime import timedelta
+        from django.utils import timezone
+
+        membership = self.approve()
+        membership.status = "active"
+        membership.expires_on = timezone.localdate() + timedelta(days=1)
+        membership.save()
+        caller.return_value = {"id": str(membership.account_id), "role": "member"}
+        response = self.client.get("/approval/card/qr.svg?download=1")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("attachment", response["Content-Disposition"])
+        self.assertIn("no-store", response["Cache-Control"])
+        scan = "/approval/api/v1/check-in/"
+        header = {"HTTP_X_MEMBERSHIP_CODE": str(membership.qr_token)}
+        self.assertEqual(self.client.get(scan, **header).status_code, 403)
+        caller.return_value = {"id": str(self.admin_id), "role": "admin"}
+        self.assertEqual(self.client.get(scan, **header).json()["account_id"], str(membership.account_id))
+        self.assertEqual(self.client.get("/approval/card/qr.svg?download=1").status_code, 403)
+        membership.expires_on = timezone.localdate()
+        membership.save()
+        self.assertEqual(self.client.get(scan, **header).status_code, 404)
+
+
+    @patch("approval.views.caller")
+    @patch("approval.views.clients.own_application")
+    def test_membership_page_shows_application_state_before_review(self, lookup, caller):
+        from .clients import DependencyUnavailable
+
+        caller.return_value = {"id": self.application["account_id"], "role": "member"}
+        self.client.cookies["sessionid"] = "test-session"
+        url = "/approval/card/"
+        lookup.return_value = None
+        self.assertContains(self.client.get(url), "No application submitted")
+        lookup.return_value = self.application
+        self.assertContains(self.client.get(url), "Awaiting admin review")
+        lookup.assert_called_with("sessionid=test-session")
+        lookup.side_effect = DependencyUnavailable()
+        response = self.client.get(url)
+        self.assertContains(response, "Status temporarily unavailable")
+        self.assertNotContains(response, "No application submitted")
+
+    @patch("approval.views.caller")
+    @patch("approval.views.clients.verified_payments")
+    def test_verified_initial_payment_moves_member_to_activation(self, lookup, caller):
+        from .clients import DependencyUnavailable
+
+        membership = self.approve()
+        caller.return_value = {"id": str(membership.account_id), "role": "member"}
+        payment_id = uuid.uuid4()
+        unrelated_payment = {"id": str(uuid.uuid4()), "application_id": str(uuid.uuid4()), "purpose": "initial"}
+        renewal = {"id": str(uuid.uuid4()), "application_id": str(membership.application_id), "purpose": "renewal"}
+        lookup.return_value = [unrelated_payment, renewal]
+        pending = self.client.get("/approval/card/")
+        self.assertContains(pending, "Awaiting payment")
+        self.assertEqual(pending.context["progress_steps"][2]["state"], "current")
+
+        lookup.return_value.append({
+            "id": str(payment_id), "application_id": str(membership.application_id), "purpose": "initial",
+        })
+        received = self.client.get("/approval/card/")
+        self.assertContains(received, "Awaiting activation")
+        self.assertContains(received, f"/payments/orders/{payment_id}/")
+        self.assertNotContains(received, "Open payments")
+        self.assertEqual([step["state"] for step in received.context["progress_steps"]],
+                         ["done", "done", "done", "current"])
+        lookup.assert_called_with(membership.account_id)
+        membership.refresh_from_db()
+        self.assertEqual(membership.status, "awaiting_payment")
+
+        lookup.side_effect = DependencyUnavailable()
+        unavailable = self.client.get("/approval/card/")
+        self.assertContains(unavailable, "Payment status unavailable")
+        self.assertNotContains(unavailable, "Open payments")
+        self.assertEqual(unavailable.context["progress_steps"][2]["state"], "unavailable")

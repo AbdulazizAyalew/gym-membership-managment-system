@@ -24,7 +24,7 @@ class AccountsTests(TestCase):
         response = self.client.post(reverse("login"), {"username": "member@example.test", "password": "Strong!Pass234"})
         self.assertRedirects(response, reverse("home"))
         self.assertEqual(self.client.get(reverse("session-user")).json()["role"], "member")
-        self.assertContains(self.client.get(reverse("home")), "member@example.test")
+        self.assertContains(self.client.get(reverse("profile")), "member@example.test")
         self.assertRedirects(self.client.post(reverse("logout")), reverse("login"))
         self.assertEqual(self.client.get(reverse("session-user")).status_code, 401)
 
@@ -84,9 +84,11 @@ class SignupTests(TestCase):
     def payload(self, **extra):
         return {"email": "New@Example.Test", "first_name": "Demo", "last_name": "Member", "password1": "New!StrongPass234", "password2": "New!StrongPass234", **extra}
 
+    @patch.dict("os.environ", {"REGISTRATION_BROWSER_URL": "http://localhost:8001/"})
     def test_public_signup_forces_member_role(self):
         response = self.client.post("/signup/", self.payload(role="admin", is_staff="true", is_superuser="true"))
-        self.assertRedirects(response, "/")
+        self.assertRedirects(response, "http://localhost:8001/registration/apply/", fetch_redirect_response=False)
+        self.assertEqual(self.client.get(reverse("session-user")).json()["role"], "member")
         user = get_user_model().objects.get(email="new@example.test")
         self.assertEqual(user.role, "member")
         self.assertFalse(user.is_staff)
@@ -110,27 +112,42 @@ class SignupTests(TestCase):
         self.client.post("/signup/", self.payload())
         response = self.client.get("/")
         self.assertNotContains(response, "Manage members")
+        self.assertNotContains(response, "/registration/apply/")
+        self.assertContains(self.client.get(reverse("profile")), "/registration/apply/")
         self.client.logout()
         admin = get_user_model().objects.create_superuser(email="admin@example.test", password="Strong!Pass234")
         self.client.force_login(admin)
         response = self.client.get("/")
         self.assertContains(response, "Manage members")
-        self.assertNotContains(response, '>Payments</a>')
+        self.assertNotContains(response, "/payments/")
+        self.assertNotContains(self.client.get(reverse("profile")), "/registration/apply/")
 
     def test_signup_does_not_display_password_instruction_list(self):
         response = self.client.get("/signup/")
         self.assertNotContains(response, "Your password can’t")
         self.assertNotContains(response, "Your password must contain")
 
-    def test_signout_from_other_gym_page_with_csrf(self):
+    def test_signout_confirms_from_accounts_origin_with_csrf(self):
         user = get_user_model().objects.create_user(email="logout@example.test", password="Strong!Pass234")
         browser = Client(enforce_csrf_checks=True)
         browser.force_login(user)
         response = browser.get("/")
-        self.assertContains(response, ">Sign out</button>")
-        self.assertNotContains(response, "Account & sign out")
+        self.assertContains(response, 'href="http://localhost:8000/sign-out/" target="_top"')
+        confirmation = browser.get("/sign-out/", HTTP_HOST="localhost:8000")
+        self.assertContains(confirmation, 'action="/logout/"')
+        self.assertContains(confirmation, 'name="csrfmiddlewaretoken"')
+        self.assertEqual(browser.get("/api/v1/auth/me/").status_code, 200)
         token = browser.cookies["csrftoken"].value
-        self.assertEqual(browser.post("/logout/", HTTP_X_CSRFTOKEN=token, HTTP_ORIGIN="https://untrusted.example").status_code, 403)
-        response = browser.post("/logout/", HTTP_X_CSRFTOKEN=token, HTTP_ORIGIN="http://localhost:8001")
+        for origin in ("null", "https://untrusted.example"):
+            response = browser.post(
+                "/logout/", HTTP_HOST="localhost:8000",
+                HTTP_X_CSRFTOKEN=token, HTTP_ORIGIN=origin,
+            )
+            self.assertEqual(response.status_code, 403)
+        self.assertEqual(browser.get("/api/v1/auth/me/").status_code, 200)
+        response = browser.post(
+            "/logout/", HTTP_HOST="localhost:8000",
+            HTTP_X_CSRFTOKEN=token, HTTP_ORIGIN="http://localhost:8000",
+        )
         self.assertEqual(response.status_code, 302)
         self.assertEqual(browser.get("/api/v1/auth/me/").status_code, 401)

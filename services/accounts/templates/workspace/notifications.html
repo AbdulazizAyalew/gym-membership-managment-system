@@ -1,0 +1,26 @@
+{% extends 'workspace/base.html' %}
+{% block introduction %}{% if is_admin %}Updates for gym administrators.{% else %}Keep up with your application, membership changes and renewal reminders.{% endif %}{% endblock %}
+{% block workspace %}
+<div class="{% if not is_admin %}workspace-columns{% endif %}">
+  <section class="workspace-panel" aria-labelledby="inbox-title">
+    <div class="workspace-panel-heading">
+      <h2 id="inbox-title">{% if is_admin %}Admin inbox{% else %}Inbox{% endif %}</h2>
+      <button type="button" class="secondary" disabled>Mark all as read</button>
+    </div>
+    <div class="workspace-state">
+      <strong>Your inbox is coming soon</strong>
+      <p>Messages and reading controls will appear here when notifications are available.</p>
+    </div>
+  </section>
+  {% if not is_admin %}
+  <aside class="workspace-panel">
+    <h2>What you’ll receive</h2>
+    <ul class="workspace-list">
+      <li><strong>Application decisions</strong><small>When your application is approved or rejected.</small></li>
+      <li><strong>Membership updates</strong><small>When your membership starts or changes status.</small></li>
+      <li><strong>Renewal reminders</strong><small>Seven days and one day before expiry.</small></li>
+    </ul>
+  </aside>
+  {% endif %}
+</div>
+{% endblock %}

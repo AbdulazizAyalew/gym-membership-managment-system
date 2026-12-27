@@ -6,6 +6,8 @@ from functools import wraps
 from django.db import IntegrityError
 from django.http import JsonResponse
 from django.shortcuts import render, redirect
+from django.urls import reverse
+from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_POST
 from accounts_client import current_identity, AccountsUnavailable
 from . import clients, services
@@ -25,7 +27,11 @@ def member_only(function):
             if user["role"] != "member":
                 return problem(request, "member_required", 403)
             return function(request, user, *args, **kwargs)
-        except (AccountsUnavailable, clients.ApprovalUnavailable, ProviderUnavailable):
+        except AccountsUnavailable:
+            return problem(request, "accounts_unavailable", 503)
+        except clients.ApprovalUnavailable:
+            return problem(request, "dependency_unavailable", 503)
+        except ProviderUnavailable:
             return problem(request, "provider_unavailable_retry_later", 503)
         except Payment.DoesNotExist:
             return problem(request, "not_found", 404)
@@ -39,12 +45,21 @@ def owned_payment(user, payment_id):
     return Payment.objects.get(pk=payment_id, account_id=user["id"])
 
 @require_GET
+@never_cache
 @member_only
 def home(request, user):
-    membership = clients.own_membership(request.COOKIES["sessionid"])
+    approval_unavailable = False
+    try:
+        membership = clients.own_membership(request.COOKIES["sessionid"])
+    except clients.ApprovalUnavailable:
+        membership = None
+        approval_unavailable = True
     eligible = bool(membership and membership.get("status") in ("awaiting_payment", "active"))
+    purpose = "renewal" if eligible and membership["status"] == "active" else "initial"
+    outstanding = services.outstanding_payment(user["id"], membership, purpose) if eligible else None
     return render(request, "payments/home.html", {"plans": services.plan_prices(), "request_id": uuid.uuid4(), "eligible": eligible, "membership": membership, "chapa_enabled": os.getenv("PAYMENT_PROVIDER", "mock") == "chapa",
-        "payments": Payment.objects.filter(account_id=user["id"]).order_by("-created_at")})
+        "payments": Payment.objects.filter(account_id=user["id"]).order_by("-created_at"),
+        "approval_unavailable": approval_unavailable, "outstanding": outstanding})
 
 @require_POST
 @member_only
@@ -56,31 +71,54 @@ def create(request, user):
     payment = services.create_payment(user, membership, purpose, uuid.UUID(request.POST.get("request_id", "")))
     if request.POST.get("checkout") == "1" and payment.provider == "chapa":
         payment = services.start_payment(payment.id, {"email": user["email"], "full_name": membership["full_name"]})
-        if payment.status != "verified":
-            return redirect(payment.checkout_url)
+        return redirect(reverse("payment-detail", args=[payment.id]) + "?checkout=1")
     return redirect("payment-detail", payment_id=payment.id)
 
+def payment_page(request, payment, *, check=False, redirect_on_success=False):
+    check_message = None
+    if check and payment.status != "verified":
+        try:
+            payment = services.verify_payment(payment.id)
+        except services.VerificationNotConfirmed as exc:
+            if exc.reason == "not_confirmed":
+                check_message = "The provider hasn’t confirmed this order yet. If you’ve already paid, check the existing order again."
+            else:
+                check_message = "The provider reported a payment, but its details don’t match this order. Compare the merchant reference below with your Chapa dashboard before retrying."
+        except ProviderUnavailable:
+            check_message = "We couldn’t verify this payment right now. Try checking again shortly."
+    if redirect_on_success and payment.status == "verified":
+        return redirect("payment-detail", payment_id=payment.id)
+    return render(request, "payments/detail.html", {"payment": payment, "check_message": check_message})
+
+
 @require_GET
+@never_cache
 @member_only
 def detail(request, user, payment_id):
-    return render(request, "payments/detail.html", {"payment": owned_payment(user, payment_id)})
+    payment = owned_payment(user, payment_id)
+    check = payment.provider == "chapa" and bool(payment.checkout_url) and request.GET.get("checkout") != "1"
+    return payment_page(request, payment, check=check)
 
 @require_POST
 @member_only
 def start(request, user, payment_id):
-    owned_payment(user, payment_id)
+    existing = owned_payment(user, payment_id)
     membership = clients.own_membership(request.COOKIES["sessionid"])
+    expected_status = "awaiting_payment" if existing.purpose == "initial" else "active"
+    if not membership or membership.get("status") != expected_status or membership.get("application_id") != str(existing.application_id):
+        return redirect("payment-detail", payment_id=existing.id)
+    outstanding = services.outstanding_payment(user["id"], membership, existing.purpose)
+    if outstanding is None or outstanding.id != existing.id:
+        return redirect("payment-detail", payment_id=outstanding.id if outstanding else existing.id)
     payment = services.start_payment(payment_id, {"email": user["email"], "full_name": membership["full_name"]})
     if payment.provider == "chapa" and payment.status != "verified":
-        return redirect(payment.checkout_url)
+        return redirect(reverse("payment-detail", args=[payment.id]) + "?checkout=1")
     return redirect("payment-detail", payment_id=payment_id)
 
 @require_POST
 @member_only
 def verify(request, user, payment_id):
-    owned_payment(user, payment_id)
-    services.verify_payment(payment_id)
-    return redirect("payment-detail", payment_id=payment_id)
+    return payment_page(request, owned_payment(user, payment_id), check=True, redirect_on_success=True)
 
 @require_POST
 @member_only

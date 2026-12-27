@@ -1,0 +1,13 @@
+{% extends 'base.html' %}
+{% block title %}Sign out · Gym Membership{% endblock %}
+{% block content %}
+<h1>Sign out</h1>
+<section class="card">
+  <p>You’ll be signed out of all gym services in this browser.</p>
+  <form class="actions" action="{% url 'logout' %}" method="post">
+    {% csrf_token %}
+    <button type="submit">Confirm sign out</button>
+    <a href="{% url 'home' %}">Cancel</a>
+  </form>
+</section>
+{% endblock %}

@@ -1,1 +1,12 @@
-{% extends 'base.html' %}{% block title %}Please check · Gym{% endblock %}{% block content %}<span class="eyebrow">Please check</span><h1>Let's get you back on track.</h1><section class="card"><p class="lead">{{ message }}</p><div class="actions">{% if viewer %}<a class="button" href="{{ ui_accounts }}/">Back to account</a>{% if viewer.role == 'admin' %}<a class="button secondary" href="{{ ui_approval }}/approval/">Manage members</a>{% else %}<a class="button secondary" href="{{ ui_registration }}/registration/apply/">Application</a><a class="button secondary" href="{{ ui_payments }}/payments/">Payments</a>{% endif %}{% else %}<a class="button" href="{{ ui_accounts }}/login/">Sign in</a>{% endif %}</div></section>{% endblock %}
+{% extends 'base.html' %}
+{% block title %}Page unavailable · Gym Membership{% endblock %}
+{% block content %}
+<h1>{% if can_retry %}Temporarily unavailable{% else %}We couldn’t open this page{% endif %}</h1>
+<section class="card">
+  <p class="lead">{{ message }}</p>
+  <div class="actions">
+    {% if can_retry %}<a href="{{ request.get_full_path }}" class="button">Try again</a>{% endif %}
+    <a href="{{ ui_accounts }}/" class="button secondary">Return to overview</a>
+  </div>
+</section>
+{% endblock %}

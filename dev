@@ -1,0 +1,93 @@
+#!/bin/sh
+set -eu
+
+cd -- "$(dirname -- "$0")"
+
+usage() {
+    cat <<'HELP'
+Usage:
+  ./dev up [--build] [SERVICE]  Start all or one component
+  ./dev admin                                       Create an admin
+  ./dev migrate SERVICE                             Apply new migrations
+  ./dev test SERVICE [TEST_LABEL ...]                 Run tests without other services
+  ./dev logs [SERVICE]                               Follow logs
+  ./dev down                                         Stop the stack and keep data
+HELP
+}
+
+compose() {
+    docker compose -f compose.yaml -f compose.dev.yaml "$@"
+}
+
+component() {
+    case "$1" in
+        accounts|registration|approval|payments) ;;
+        *) printf 'Unknown component: %s\n' "$1" >&2; usage >&2; exit 2 ;;
+    esac
+}
+
+command=${1:-help}
+if [ "$#" -gt 0 ]; then shift; fi
+
+case "$command" in
+    help|-h|--help) usage; exit 0 ;;
+    up|admin|migrate|test|logs|down) ;;
+    *) usage >&2; exit 2 ;;
+esac
+
+# Create a local configuration only on first run. Keep existing settings.
+if [ ! -f .env ]; then
+    (
+        umask 077
+        set -C
+        while IFS= read -r line || [ -n "$line" ]; do
+            case "$line" in
+                DJANGO_SECRET_KEY=*|ACCOUNTS_SERVICE_KEY=*|PAYMENTS_SERVICE_KEY=*)
+                    secret=$(od -An -N32 -tx1 /dev/urandom | tr -d ' 
+')
+                    [ "${#secret}" -eq 64 ] || exit 1
+                    printf '%s=%s
+' "${line%%=*}" "$secret"
+                    ;;
+                *) printf '%s
+' "$line" ;;
+            esac
+        done < .env.example > .env
+    )
+fi
+
+case "$command" in
+    up)
+        build_flag=
+        if [ "${1:-}" = "--build" ]; then build_flag=--build; shift; fi
+        if [ "$#" -gt 1 ]; then usage >&2; exit 2; fi
+        if [ "$#" -eq 1 ]; then component "$1"; fi
+        if [ -n "$build_flag" ]; then
+            compose up --build --wait "$@"
+        else
+            compose up --wait "$@"
+        fi
+        printf 'Open http://localhost:8000/\n'
+        ;;
+    admin)
+        compose exec accounts python manage.py createsuperuser
+        ;;
+    migrate)
+        if [ "$#" -ne 1 ]; then usage >&2; exit 2; fi
+        component "$1"
+        compose exec "$1" python manage.py migrate --noinput
+        ;;
+    test)
+        if [ "$#" -lt 1 ]; then usage >&2; exit 2; fi
+        service=$1
+        component "$service"
+        shift
+        compose run --build --rm --no-deps -e DATABASE_ENGINE=sqlite "$service" python manage.py test "$@"
+        ;;
+    logs)
+        compose logs --follow "$@"
+        ;;
+    down)
+        compose down
+        ;;
+esac

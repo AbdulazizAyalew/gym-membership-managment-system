@@ -1,0 +1,32 @@
+{% extends 'workspace/base.html' %}
+{% block introduction %}Review membership records and find when the gym is busiest.{% endblock %}
+{% block workspace %}
+<section class="workspace-panel" aria-labelledby="membership-report">
+  <div class="workspace-panel-heading">
+    <h2 id="membership-report">Membership report</h2>
+    <button type="button" class="secondary" disabled>Export PDF</button>
+  </div>
+  <form method="get">
+    <div class="workspace-filters">
+      {% for field in filters %}
+        <div>{{ field.label_tag }}{{ field }}{{ field.errors }}</div>
+      {% endfor %}
+    </div>
+    <div class="actions"><button type="submit">Apply filters</button><a href="{% url 'reports' %}">Clear filters</a></div>
+  </form>
+  <div class="workspace-state workspace-results">
+    <strong>Report results are coming soon</strong>
+    <p>Filters set the report criteria. Results and PDF export will be available once reporting is connected.</p>
+  </div>
+</section>
+<div class="workspace-columns workspace-even">
+  <section class="workspace-panel">
+    <h2>Busiest weekdays</h2>
+    <div class="workspace-state"><p>Visits by weekday will appear once attendance is connected.</p></div>
+  </section>
+  <section class="workspace-panel">
+    <h2>Busiest hours</h2>
+    <div class="workspace-state"><p>Visits by hour will use the gym’s local time.</p></div>
+  </section>
+</div>
+{% endblock %}

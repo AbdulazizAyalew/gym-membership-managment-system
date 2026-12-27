@@ -1,12 +1,23 @@
+import logging
 import os
 from decimal import Decimal, InvalidOperation
 from django.db import transaction
 from django.utils import timezone
-from .adapters import adapter_for, receipt_matches
+from .adapters import adapter_for, receipt_problem
 from .models import Payment
+
+logger = logging.getLogger("django.payments")
+
 
 class InvalidPayment(Exception):
     pass
+
+
+class VerificationNotConfirmed(InvalidPayment):
+    def __init__(self, reason):
+        self.reason = reason
+        super().__init__("Payment verification did not match the stored order")
+
 
 def plan_prices():
     # Demo fees, in ETB. The server owns the amount, never a browser field.
@@ -16,6 +27,14 @@ def plan_prices():
                 "yearly": Decimal(os.getenv("FEE_YEARLY", "5000.00"))}
     except InvalidOperation as exc:
         raise InvalidPayment("Invalid configured fee") from exc
+
+def outstanding_payment(account_id, membership, purpose):
+    orders = Payment.objects.filter(
+        account_id=account_id, application_id=membership["application_id"], purpose=purpose,
+    ).exclude(id__in=membership.get("used_payment_ids", ()))
+    # A confirmed payment takes priority over older duplicate pending orders.
+    return orders.order_by("-status", "-created_at").first()
+
 
 @transaction.atomic
 def create_payment(user, membership, purpose, request_id):
@@ -32,6 +51,9 @@ def create_payment(user, membership, purpose, request_id):
     allowed_status = "awaiting_payment" if purpose == "initial" else "active"
     if membership.get("status") != allowed_status:
         raise InvalidPayment("Membership cannot accept this payment")
+    outstanding = outstanding_payment(account_id, membership, purpose)
+    if outstanding:
+        return outstanding
     plan = membership.get("plan")
     if plan not in plan_prices():
         raise InvalidPayment("Unknown membership plan")
@@ -59,8 +81,24 @@ def verify_payment(payment_id):
     if payment.status == "verified":
         return payment
     receipt = adapter_for(payment.provider, payment.provider_api).verify(payment)
-    if not receipt_matches(payment, receipt):
-        raise InvalidPayment("Payment is pending, failed or does not match the stored order")
+    reason = receipt_problem(payment, receipt)
+    if reason:
+        if reason == "amount":
+            try:
+                reported_amount = Decimal(str(receipt.get("amount")))
+            except (InvalidOperation, ValueError, TypeError):
+                reported_amount = None
+            logger.warning(
+                "Payment verification not confirmed: order=%s provider=%s api=%s reason=amount "
+                "expected=%s reported=%s currency=%s service_fee=%s",
+                payment.id, payment.provider, payment.provider_api, payment.amount,
+                reported_amount if reported_amount is not None and reported_amount.is_finite() else "invalid",
+                payment.currency, receipt.get("service_fee"),
+            )
+        else:
+            logger.warning("Payment verification not confirmed: order=%s provider=%s reason=%s",
+                           payment.id, payment.provider, reason)
+        raise VerificationNotConfirmed(reason)
     payment.status = "verified"
     payment.verified_at = timezone.now()
     payment.save(update_fields=["status", "verified_at"])

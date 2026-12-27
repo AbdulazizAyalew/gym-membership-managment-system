@@ -3,6 +3,25 @@ info:
   title: Registration component
   version: 0.1.0
 paths:
+  /registration/api/v1/me/:
+    get:
+      summary: Get the signed-in member's own submitted application
+      responses:
+        '200':
+          description: Application metadata for that member
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, plan, submitted_at]
+                properties:
+                  id: {type: string, format: uuid}
+                  plan: {type: string, enum: [monthly, quarterly, yearly]}
+                  submitted_at: {type: string, format: date-time}
+        '401': {description: Missing or expired session}
+        '403': {description: Member role required}
+        '404': {description: Member has not submitted an application}
+        '503': {description: Accounts unavailable}
   /registration/apply/:
     get:
       summary: Member application form or existing submission

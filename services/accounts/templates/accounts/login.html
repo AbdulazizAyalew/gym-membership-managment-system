@@ -1,1 +1,19 @@
-{% extends 'base.html' %}{% block title %}Sign in · Gym{% endblock %}{% block content %}<div class="split auth"><section class="auth-intro"><div><span class="eyebrow">Your next chapter</span><h1>Make room<br>for stronger days.</h1><p>Your gym membership, all in one place.</p></div><p>Apply. Get approved. Start your membership.</p></section><section class="card"><span class="eyebrow">Welcome back</span><h2>Sign in to your account</h2><p class="muted">Manage your application, membership and payments.</p><form method="post">{% csrf_token %}{{ form.as_p }}<button type="submit">Sign in →</button></form><p class="step">New here? <a href="{% url 'signup' %}">Create a member account</a></p></section></div>{% endblock %}
+{% extends 'base.html' %}
+{% block title %}Sign in · Gym Membership{% endblock %}
+{% block content %}
+<div class="split auth">
+  <section class="auth-intro">
+    <h1>Back to the gym.</h1>
+    <p>Open your membership card, check your visits, and manage renewals.</p>
+  </section>
+  <section class="card">
+    <h2>Sign in</h2>
+    <form method="post">
+      {% csrf_token %}{{ form.as_p }}
+      {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+      <button type="submit">Sign in</button>
+    </form>
+    <p class="step">New here? <a href="{% url 'signup' %}">Create a member account</a></p>
+  </section>
+</div>
+{% endblock %}

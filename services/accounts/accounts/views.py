@@ -1,6 +1,7 @@
 import json
 import os
 import secrets
+from urllib.parse import urlsplit
 
 from django.contrib.auth import get_user_model, login
 from django.contrib.auth.decorators import login_required
@@ -10,9 +11,12 @@ from django.db import IntegrityError
 from django.http import JsonResponse
 from django.shortcuts import render, redirect
 from django.urls import reverse_lazy
+from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_POST, require_http_methods
 from django.contrib.auth.views import LoginView, LogoutView
+
+from config.ui import browser_urls
 
 from .forms import EmailLoginForm, MemberSignupForm
 
@@ -23,9 +27,27 @@ class AccountLoginView(LoginView):
     redirect_authenticated_user = True
     next_page = reverse_lazy("home")
 
+    def get_success_url_allowed_hosts(self):
+        hosts = super().get_success_url_allowed_hosts()
+        for name, port in (("REGISTRATION", 8001), ("APPROVAL", 8002), ("PAYMENTS", 8003)):
+            configured = os.getenv(f"{name}_BROWSER_URL")
+            if configured:
+                hosts.add(urlsplit(configured).netloc)
+            else:
+                hosts.update({f"localhost:{port}", f"127.0.0.1:{port}"})
+        return hosts
+
 
 class AccountLogoutView(LogoutView):
     next_page = reverse_lazy("login")
+
+
+@require_GET
+@never_cache
+def confirm_sign_out(request):
+    if not request.user.is_authenticated:
+        return redirect("login")
+    return render(request, "accounts/sign_out.html")
 
 
 @login_required
@@ -33,7 +55,14 @@ def home(request):
     return render(request, "accounts/home.html", {"role": request.user.role})
 
 
+@login_required
 @require_GET
+def profile(request):
+    return render(request, "accounts/profile.html")
+
+
+@require_GET
+@never_cache
 def session_user(request):
     if not request.user.is_authenticated:
         return JsonResponse({"error": "authentication_required"}, status=401)
@@ -105,5 +134,6 @@ def signup(request):
             form.add_error("email", "An account with this email already exists.")
         else:
             login(request, user, backend="django.contrib.auth.backends.ModelBackend")
-            return redirect("home")
+            registration_url = browser_urls(request)["ui_registration"].rstrip("/")
+            return redirect(f"{registration_url}/registration/apply/")
     return render(request, "accounts/signup.html", {"form": form}, status=400 if request.method == "POST" else 200)

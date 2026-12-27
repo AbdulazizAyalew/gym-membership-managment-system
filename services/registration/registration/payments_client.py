@@ -8,7 +8,7 @@ def plan_options():
     """Read the payment component's public fee contract; never invent fallback prices."""
     url = os.getenv("PAYMENTS_URL", "http://payments:8000") + "/payments/api/v1/plans/"
     try:
-        with urlopen(url, timeout=3) as response:
+        with urlopen(url, timeout=2) as response:
             plans = json.load(response)["plans"]
         if not isinstance(plans, list):
             return []

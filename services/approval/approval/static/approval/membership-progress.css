@@ -1,0 +1,39 @@
+.membership-progress {
+  margin-block: 1.25rem;
+}
+
+.membership-steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: .85rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.membership-step {
+  border-top: .35rem solid var(--line);
+  padding-top: .55rem;
+}
+
+.membership-step--done { border-color: var(--green); }
+.membership-step--current { border-color: #819a46; }
+.membership-step--stopped { border-color: #a7433a; }
+
+.membership-step-label {
+  display: block;
+  font-weight: 700;
+}
+
+.membership-step-state {
+  display: block;
+  color: var(--muted);
+  font-size: .82rem;
+}
+
+.membership-step--current .membership-step-state { color: var(--green); font-weight: 700; }
+.membership-step--stopped .membership-step-state { color: #832e26; }
+
+@media (max-width: 460px) {
+  .membership-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

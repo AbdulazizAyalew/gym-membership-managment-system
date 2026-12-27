@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Membership status · Gym Membership{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'approval/membership-progress.css' %}">{% endblock %}
+{% block content %}
+<h1>Membership status</h1>
+{% if progress_steps %}
+  <section class="card membership-progress" aria-labelledby="progress-title">
+    <h2 id="progress-title">Membership progress</h2>
+    <ol class="membership-steps">
+      {% for step in progress_steps %}
+        <li class="membership-step membership-step--{{ step.state }}"{% if step.state == 'current' %} aria-current="step"{% endif %}>
+          <span class="membership-step-label">{{ step.label }}</span>
+          <span class="membership-step-state">
+            {% if step.state == 'done' %}Complete{% elif step.state == 'current' %}Current step{% elif step.state == 'stopped' %}Stopped{% elif step.state == 'unavailable' %}Status unavailable{% else %}Upcoming{% endif %}
+          </span>
+        </li>
+      {% endfor %}
+    </ol>
+  </section>
+{% endif %}
+{% block membership_details %}{% endblock %}
+{% endblock %}

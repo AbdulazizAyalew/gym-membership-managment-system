@@ -13,7 +13,7 @@ paths:
         '200': {description: HTML member sign-up form}
         '302': {description: Already authenticated; redirect to account}
     post:
-      summary: Create member account and sign in; role cannot be chosen by caller
+      summary: Create member account, sign in, and redirect to the membership application
       requestBody:
         required: true
         content:
@@ -29,7 +29,7 @@ paths:
                 password2: {type: string, format: password}
                 csrfmiddlewaretoken: {type: string}
       responses:
-        '302': {description: Member created and session established; redirect to account}
+        '302': {description: Newly signed-up members go to the membership application; existing sessions go to the overview}
         '400': {description: Invalid or duplicate account; form with errors}
         '403': {description: Invalid CSRF token}
   /login/:

@@ -155,18 +155,36 @@ class PaymentTests(TestCase):
     @patch("payments.services.adapter_for")
     @patch("payments.views.clients.own_membership")
     @patch("payments.views.current_identity")
-    def test_pay_with_chapa_opens_hosted_checkout(self, identity, membership, adapter):
+    def test_chapa_checkout_uses_local_order_page_and_checks_existing_payment(self, identity, membership, adapter):
         identity.return_value = self.user
         membership.return_value = self.membership
         adapter.return_value.start.return_value = "https://checkout.chapa.co/unit-test"
         page = self.client.get("/payments/")
-        self.assertContains(page, "Pay with Chapa")
-        self.assertContains(page, 'target="_blank" rel="noopener"')
+        self.assertContains(page, "Prepare Chapa checkout")
+        self.assertNotContains(page, 'target="_blank"')
         self.assertNotContains(page, 'name="purpose"')
         response = self.client.post("/payments/orders/", {"checkout": "1", "request_id": str(uuid.uuid4())})
         self.assertEqual(response.status_code, 302)
-        self.assertEqual(response.url, "https://checkout.chapa.co/unit-test")
-        self.assertEqual(Payment.objects.get().purpose, "initial")
+        payment = Payment.objects.get()
+        self.assertEqual(response.url, f"/payments/orders/{payment.id}/?checkout=1")
+        self.assertEqual(payment.purpose, "initial")
+        self.assertContains(self.client.get(response.url), "https://checkout.chapa.co/unit-test")
+        adapter.return_value.verify.assert_not_called()
+        self.assertContains(self.client.get("/payments/"), "Open existing payment")
+
+        adapter.return_value.verify.return_value = {
+            "paid": True, "reference": payment.reference, "amount": str(payment.amount),
+            "currency": payment.currency, "mode": "test",
+        }
+        detail = self.client.get(f"/payments/orders/{payment.id}/")
+        self.assertContains(detail, "Payment verified")
+        payment.refresh_from_db()
+        self.assertEqual(payment.status, "verified")
+        page = self.client.get("/payments/")
+        self.assertContains(page, "Payment received")
+        self.assertNotContains(page, "Prepare Chapa checkout")
+        self.client.post("/payments/orders/", {"checkout": "1", "request_id": str(uuid.uuid4())})
+        self.assertEqual(Payment.objects.count(), 1)
 
     @patch.dict(os.environ, {"CHAPA_TEST_SECRET_KEY": "CHAPA_TEST_unit-only"})
     @patch("payments.adapters.ChapaV2TestAdapter.call")

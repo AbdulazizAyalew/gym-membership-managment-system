@@ -108,9 +108,22 @@ class ChapaV2TestAdapter:
                 raise ProviderUnavailable("Invalid provider amount")
         except (InvalidOperation, ValueError, TypeError) as exc:
             raise ProviderUnavailable("Invalid provider amount") from exc
+        expected_cents = payment.amount * 100
+        # Some hosted receipts include the customer-paid service fee in the total.
+        # Reconcile the gross amount only when Chapa itemizes the exact difference.
+        try:
+            fee_cents = Decimal(str(data.get("service_fee")))
+            if not fee_cents.is_finite() or fee_cents < 0 or fee_cents != fee_cents.to_integral_value():
+                fee_cents = None
+        except (InvalidOperation, ValueError, TypeError):
+            fee_cents = None
+        order_cents = cents
+        if cents != expected_cents and fee_cents and cents - fee_cents == expected_cents:
+            order_cents = expected_cents
         return {"paid": data.get("status") == "SUCCESS",
             "reference": payment.reference if data.get("merchant_reference") == payment.merchant_reference else None,
-            "amount": str(cents / 100), "currency": data.get("currency"),
+            "amount": str(order_cents / 100), "currency": data.get("currency"),
+            "service_fee": str(fee_cents / 100) if fee_cents is not None else None,
             # v2 verification may omit mode; authentication uses a test-only key.
             "mode": data.get("mode", "test")}
 
@@ -123,10 +136,22 @@ def adapter_for(name, api_version=None):
         return ChapaV2TestAdapter() if version == "v2" else ChapaTestAdapter()
     raise ProviderUnavailable("Unknown provider")
 
-def receipt_matches(payment, receipt):
+def receipt_problem(payment, receipt):
+    if receipt.get("paid") is not True:
+        return "not_confirmed"
+    if receipt.get("reference") != payment.reference:
+        return "reference"
+    if receipt.get("currency") != payment.currency:
+        return "currency"
+    if receipt.get("mode") != "test":
+        return "mode"
     try:
-        return (receipt.get("paid") is True and receipt.get("reference") == payment.reference
-            and Decimal(str(receipt.get("amount"))) == payment.amount
-            and receipt.get("currency") == payment.currency and receipt.get("mode") == "test")
+        if Decimal(str(receipt.get("amount"))) == payment.amount:
+            return None
     except (InvalidOperation, ValueError, TypeError):
-        return False
+        pass
+    return "amount"
+
+
+def receipt_matches(payment, receipt):
+    return receipt_problem(payment, receipt) is None

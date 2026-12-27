@@ -1,0 +1,61 @@
+{% extends 'workspace/base.html' %}
+{% load static %}
+{% block introduction %}{% if is_admin %}Scan a member’s QR code to check them in.{% else %}Show your QR code at the front desk and view your recent visits.{% endif %}{% endblock %}
+{% block workspace %}
+{% for message in messages %}<p class="notice" role="status">{{ message }}</p>{% endfor %}
+{% if is_admin %}
+<div class="workspace-columns">
+  <section class="workspace-panel">
+    <h2>Member check-in</h2>
+    <p>Use a connected QR scanner or paste the scanned membership code.</p>
+    <form method="post" id="check-in-form">
+      {% csrf_token %}
+      {{ scan_form.as_p }}
+      <div class="actions">
+        <button type="submit">Check in</button>
+        <button type="button" class="secondary" id="camera-toggle" hidden>Use camera</button>
+      </div>
+      <video id="check-in-camera" muted playsinline hidden></video>
+      <p id="camera-status" role="status"></p>
+    </form>
+  </section>
+  <aside class="workspace-panel">
+    <h2>Entry requirements</h2>
+    <p>Members need an active, unexpired membership. Repeat scans within two minutes count as one visit.</p>
+  </aside>
+</div>
+<script src="{% static 'workspace/scanner.js' %}" defer></script>
+{% else %}
+<div class="workspace-columns workspace-even">
+  <section class="workspace-panel" aria-labelledby="qr-title">
+    <h2 id="qr-title">Membership QR code</h2>
+    {% if qr_available %}
+      <img class="attendance-qr" src="{{ ui_approval }}/approval/card/qr.svg" width="190" height="190" alt="Your membership QR code">
+      <div class="actions"><a class="button" href="{{ ui_approval }}/approval/card/qr.svg?download=1">Download QR code</a></div>
+    {% elif qr_unavailable %}
+      <p class="workspace-state">Membership verification is temporarily unavailable. Refresh to try again.</p>
+    {% else %}
+      <p class="workspace-state">Your QR code will appear when your membership is active and unexpired.</p>
+      <a href="{{ ui_approval }}/approval/card/">Open membership</a>
+    {% endif %}
+  </section>
+  <section class="workspace-panel" aria-labelledby="visits-title">
+    <h2 id="visits-title">Recent visits</h2>
+    <ul class="workspace-list">
+      {% for visit in visits %}
+        <li><time datetime="{{ visit.checked_in_at|date:'c' }}">{{ visit.checked_in_at|date:"D, j M Y · H:i" }}</time></li>
+      {% empty %}
+        <li>No visits recorded yet.</li>
+      {% endfor %}
+    </ul>
+  </section>
+</div>
+<section class="workspace-panel workspace-results" aria-labelledby="milestones-title">
+  <h2 id="milestones-title">Attendance milestones</h2>
+  <ul class="workspace-list">
+    <li><strong>Three-week streak</strong><small>{% if three_week_streak %}Achieved{% else %}Visit at least once a week for three consecutive weeks.{% endif %}</small></li>
+    <li><strong>Ten visits</strong><small>{% if tenth_visit %}Achieved{% else %}Record ten visits at the gym.{% endif %}</small></li>
+  </ul>
+</section>
+{% endif %}
+{% endblock %}
