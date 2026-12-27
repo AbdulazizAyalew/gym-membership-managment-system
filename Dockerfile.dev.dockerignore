@@ -1,0 +1,5 @@
+**
+!requirements-dev.txt
+!services/
+!services/*/
+!services/*/requirements.txt

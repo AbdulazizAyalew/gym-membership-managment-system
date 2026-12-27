@@ -64,6 +64,16 @@ STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 STORAGES = {"staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"}}
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+# Enable only in the reloadable local Compose stack.
+if shared_ui_dir := os.getenv("SHARED_UI_DIR"):
+    TEMPLATES[0]["DIRS"].insert(0, Path(shared_ui_dir))
+BROWSER_RELOAD = DEBUG and os.getenv("DJANGO_BROWSER_RELOAD") == "true"
+if BROWSER_RELOAD:
+    INSTALLED_APPS.append("django_browser_reload")
+    MIDDLEWARE.append("django_browser_reload.middleware.BrowserReloadMiddleware")
+    STORAGES["staticfiles"] = {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"}
+
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = "Lax"
 CSRF_COOKIE_SAMESITE = "Lax"

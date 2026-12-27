@@ -1,43 +1,54 @@
 # Gym Membership Management System
 
-SWEG5107, Group 1, P6. 
+A component-based Django app for SWEG5107, Group 1. Members apply for a plan, pay membership fees, show a QR code at check-in, and submit issues or recommendations. Admins review applications, activate memberships, record visits, and manage incoming reports.
 
-## Accounts, local development
+## Quick start
 
-Use Python 3.12 or newer. From the repository root:
+With Docker running and Docker Compose installed, run these commands from the project folder:
 
-```bash
-python3 -m venv .venv
-.venv/bin/python -m pip install -r services/accounts/requirements.txt
-DATABASE_ENGINE=sqlite DJANGO_SECRET_KEY=local-development-only .venv/bin/python services/accounts/manage.py migrate
-DATABASE_ENGINE=sqlite DJANGO_SECRET_KEY=local-development-only .venv/bin/python services/accounts/manage.py createsuperuser
-DATABASE_ENGINE=sqlite DJANGO_SECRET_KEY=local-development-only .venv/bin/python services/accounts/manage.py runserver 127.0.0.1:8000
+```sh
+./dev up
+./dev admin
 ```
 
-Open `/login/`. `createsuperuser` creates an admin role. Members can create an account at /signup/. The private account-creation interface also remains available for service calls. SQLite is a local convenience; Docker configuration uses PostgreSQL.
+Open [localhost:8000](http://localhost:8000/). Use **Join the gym** to create a member account, or sign in with the admin account you created. The first run creates a local `.env` if needed, builds the containers, and applies database migrations. Development mode is configured to refresh the browser as you save changes.
 
-For the accounts tests:
+## Try the membership flow
 
-```bash
-DATABASE_ENGINE=sqlite DJANGO_SECRET_KEY=local-development-only .venv/bin/python services/accounts/manage.py test accounts
-```
+1. Sign up as a member. The app opens the application form, where you can choose a plan and submit. You can reopen it later from **Profile → Application**.
+2. In a private window or separate browser profile, sign in as an admin. Open **Manage members** and approve the application.
+3. Back in the member window, open **Payments** and complete a mock payment. The default mock provider needs no Chapa account or credentials.
+4. As an admin, use the verified payment to activate the membership. The member can then display or download their QR code from **Attendance**.
 
-The service accepts `DJANGO_SECRET_KEY`, `DJANGO_DEBUG`, `DJANGO_ALLOWED_HOSTS`, `DATABASE_HOST`, `DATABASE_PORT`, `DATABASE_NAME`, `DATABASE_USER`, `DATABASE_PASSWORD` and `ACCOUNTS_SERVICE_KEY`. Set secrets in the environment; never commit `.env` or real keys. The internal user-creation endpoint is disabled until `ACCOUNTS_SERVICE_KEY` is configured. The API uses Django's session cookie and CSRF protection; future browser calls should use a same-origin gateway. The internal user-creation route must remain private to the service network.
+Accounts manages one shared browser session for all four services. Use `localhost` throughout the flow, since a cookie set for `localhost` is separate from one set for `127.0.0.1`. Sessions expire after 12 hours by default, and signing out ends the session across the app.
 
-## Containers
+## Components and team workflow
 
-`docker compose up --build` builds the accounts image and starts accounts with PostgreSQL. A development secret and internal key must be supplied in a local `.env`, based on `.env.example`. Later component images and the dedicated notifications service will be added at their respective steps.
+| Service | Owns | Local port | Folder |
+| --- | --- | --- | --- |
+| Accounts | Sign-in, sessions, member and admin roles | 8000 | [services/accounts](services/accounts/) |
+| Registration | Membership applications | 8001 | [services/registration](services/registration/) |
+| Approval | Application decisions, membership status, and membership QR codes | 8002 | [services/approval](services/approval/) |
+| Payments | Fees, payment orders, and payment verification | 8003 | [services/payments](services/payments/) |
 
-## Component boundaries
+The Accounts workspace also contains Attendance and Issues. Notifications and Reports have screens ready for backend integration. The [contributor guide](docs/contributing.md) links to the code and the handoff ticket for each workspace.
 
-See [accounts interface](docs/accounts.md) and [OpenAPI contract](contracts/accounts.openapi.yaml). Other components must call the provided HTTP interface and store account IDs rather than importing accounts models or reading its tables. The accounts service requires PostgreSQL and no other business component.
+Use a branch for your component. Start just your service while developing and use its isolated SQLite tests to work without a running stack. Services communicate through [documented HTTP contracts](contracts/) and own their own database tables. Run the full stack when testing a flow that crosses components.
 
-Approval component: see docs/approval.md for code explanations, policies, test commands and unfinished integration.
+| Task | Command |
+| --- | --- |
+| Start just Payments and its sign-in dependency | `./dev up payments` |
+| Run Payments tests without starting other services | `./dev test payments` |
+| Test session expiry and sign-out | `./dev test accounts accounts.test_sessions` |
+| Apply new migrations to Accounts while it is running | `./dev migrate accounts` |
+| Follow the logs for one service | `./dev logs payments` |
+| Stop the stack and keep local database data | `./dev down` |
 
-Plans and payments: see [step-by-step setup and code defense guide](docs/payments.md). The mock provider works without Chapa credentials; sandbox verification requires a compatible Chapa v1 test account.
+## If something goes wrong
 
-## Connected UI
+- **A page says a service is unavailable.** Run `./dev up` to start the full stack, then check `./dev logs accounts` or the logs for the affected service. A focused Payments run supports sign-in but still needs Approval for checkout.
+- **Docker fails while fetching an image.** Try `docker pull python:3.12-slim` and `docker pull postgres:17` to check whether Docker can reach the registry.
+- **The image downloads but pip reports `from versions: none`.** Check [PyPI access from Docker](docs/contributing.md#check-pypi-access-from-docker).
+- **Changes aren’t showing.** Check that you started with `./dev up`. The plain Compose stack runs Gunicorn and needs a rebuild to pick up source changes.
 
-Rebuild with `docker compose up --build -d` after updating. Open http://localhost:8000/ to sign in or create a member account. The account home links to applications, membership and payments. Admins use the admin workspace to select applications and unused verified payments; no manual UUID entry is needed. The navigation currently uses localhost ports; deployment under one origin remains pending.
-
-The shared presentation template lives in `ui/base.html`. Run `python scripts/sync_ui.py` after editing it so each service image receives its own copy. This reuses only presentation assets; component databases and interfaces stay independent. See docs/ui.md for code explanations and verification limits.
+Keep `.env` local and use [.env.example](.env.example) as the configuration reference.

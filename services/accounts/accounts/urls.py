@@ -1,11 +1,21 @@
 from django.urls import path
+from django.views.generic import RedirectView
 
 from . import views
+from .workspace import attendance, issues, notifications, reports
 
 urlpatterns = [
+    path("workspace/notifications/", notifications.notifications, name="notifications"),
+    path("workspace/attendance/", attendance.attendance, name="attendance"),
+    path("workspace/reports/", reports.reports, name="reports"),
+    path("workspace/issues/", issues.issues, name="issues"),
+    path("workspace/issues/<int:issue_id>/status/", issues.update_issue, name="issue-status"),
+    path("workspace/equipment/", RedirectView.as_view(pattern_name="issues"), name="equipment"),
+    path("profile/", views.profile, name="profile"),
     path("signup/", views.signup, name="signup"),
     path("", views.home, name="home"),
     path("login/", views.AccountLoginView.as_view(), name="login"),
+    path("sign-out/", views.confirm_sign_out, name="confirm-sign-out"),
     path("logout/", views.AccountLogoutView.as_view(), name="logout"),
     path("api/v1/auth/me/", views.session_user, name="session-user"),
     path("internal/v1/members/", views.create_member, name="create-member"),

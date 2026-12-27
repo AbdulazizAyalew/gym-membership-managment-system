@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+{% block title %}Application · Profile settings{% endblock %}
+{% block content %}
+<h1>Profile settings</h1>
+<nav class="profile-tabs" aria-label="Profile settings">
+  <a href="{{ ui_accounts }}/profile/">Account</a>
+  <a href="{% url 'apply' %}" aria-current="page">Application</a>
+</nav>
+{% block application_content %}{% endblock %}
+{% endblock %}

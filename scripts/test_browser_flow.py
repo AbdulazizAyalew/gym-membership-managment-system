@@ -50,7 +50,8 @@ with tempfile.TemporaryDirectory(prefix='gym-browser-') as temporary:
     env = {**os.environ, 'DATABASE_ENGINE': 'sqlite', 'DJANGO_SECRET_KEY': 'browser-test-only',
            'ACCOUNTS_SERVICE_KEY': 'browser-test-only', 'PAYMENTS_SERVICE_KEY': 'browser-test-only',
            'PAYMENT_PROVIDER': 'mock', 'PYTHONUNBUFFERED': '1',
-           **{name.upper()+'_URL': url for name, url in urls.items()}}
+           **{name.upper()+'_URL': url for name, url in urls.items()},
+           **{name.upper()+'_BROWSER_URL': url for name, url in urls.items()}}
     try:
         for name in SERVICES:
             folder = Path(temporary)/name
@@ -78,21 +79,28 @@ with tempfile.TemporaryDirectory(prefix='gym-browser-') as temporary:
             result = visit(state, urls[service]+path, data)
             assert result[0] == status, (service, path, result[0], result[1][-600:])
             return result
-        expect(member,'accounts','/signup/', {'email':'member@example.test','first_name':'Demo','last_name':'Member',
+        _, application_form, signup_destination = expect(member,'accounts','/signup/', {'email':'member@example.test','first_name':'Demo','last_name':'Member',
             'password1':'Demo!MemberPass923','password2':'Demo!MemberPass923'})
-        expect(member,'registration','/registration/apply/')
+        assert signup_destination == urls["registration"] + "/registration/apply/"
+        assert "Submit application" in application_form
+        _, status_page, _ = expect(member, 'approval', '/approval/card/')
+        assert "No application submitted" in status_page
         expect(member,'payments','/payments/')
         import uuid
         expect(member,'payments','/payments/orders/', {'purpose':'initial','request_id':str(uuid.uuid4())},status=409)
         _, html, _ = expect(member,'registration','/registration/apply/',
             {'full_name':'Demo Member','phone':'0900000000','plan':'monthly'},status=201)
         application = re.search(r'Application reference: ([0-9a-f-]{36})',html).group(1)
+        _, status_page, _ = expect(member, 'approval', '/approval/card/')
+        assert "Awaiting admin review" in status_page
         admin = browser()
         expect(admin,'accounts','/login/')
         expect(admin,'accounts','/login/',{'username':'admin@example.test','password':'Demo!AdminPass923'})
         expect(admin,'approval','/approval/')
         _, dashboard, _ = expect(admin,'approval','/approval/applications/review/',
             {'application_id':application,'decision':'approve','ui':'1'})
+        _, application_status, _ = expect(member, 'registration', '/registration/apply/')
+        assert "Go to payments" in application_status
         membership = re.search(r'/approval/memberships/([0-9a-f-]{36})/actions/',dashboard).group(1)
         expect(member,'payments','/payments/')
         _, _, order_url = expect(member,'payments','/payments/orders/',{'purpose':'initial','request_id':str(uuid.uuid4())})
@@ -104,7 +112,23 @@ with tempfile.TemporaryDirectory(prefix='gym-browser-') as temporary:
         assert 'Membership is valid.' in card
         expect(member,'registration','/registration/apply/')
         expect(member,'accounts','/')
-        print('PASS: real HTTP signup -> application -> approval -> mock payment -> activation -> membership; cookies and CSRF preserved')
+        expired_cookie = next(cookie for cookie in member[1] if cookie.name == "sessionid")
+        _, payments_page, _ = expect(member, 'payments', '/payments/')
+        assert f'href="{urls["accounts"]}/sign-out/"' in payments_page
+        _, confirmation, _ = expect(member, 'accounts', '/sign-out/')
+        assert 'action="/logout/"' in confirmation
+        expect(member, 'accounts', '/api/v1/auth/me/')
+        expect(member, 'accounts', '/logout/', {})
+        replay = browser()
+        replay[1].set_cookie(expired_cookie)
+        expect(replay, 'accounts', '/api/v1/auth/me/', status=401)
+        for service, path in (('registration', '/registration/apply/'), ('approval', '/approval/card/'), ('payments', '/payments/')):
+            # A replayed cookie cannot authenticate on any component.
+            _, html, final_url = expect(replay, service, path)
+            assert final_url.startswith(urls['accounts'] + '/login/?next='), (service, final_url)
+            assert 'Sign in' in html
+            replay[1].set_cookie(expired_cookie)
+        print('PASS: real HTTP signup -> application -> approval -> mock payment -> activation -> membership; cookies and CSRF preserved; logout revokes access across services')
     except Exception:
         for name, log in logs:
             log.flush(); log.seek(0)

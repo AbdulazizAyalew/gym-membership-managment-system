@@ -1,0 +1,46 @@
+{% extends 'workspace/base.html' %}
+{% block introduction %}{% if is_admin %}Review website issues, equipment reports and member recommendations.{% else %}Report a website or equipment problem, or tell us what could be better.{% endif %}{% endblock %}
+{% block workspace %}
+{% for message in messages %}<p class="notice" role="status">{{ message }}</p>{% endfor %}
+<div class="{% if not is_admin %}workspace-columns workspace-even{% endif %}">
+  {% if not is_admin %}
+  <section class="workspace-panel" aria-labelledby="issue-title">
+    <h2 id="issue-title">Send a report</h2>
+    <form method="post">{% csrf_token %}{{ issue_form.as_p }}<button type="submit">Submit report</button></form>
+  </section>
+  {% endif %}
+  <section class="workspace-panel" aria-labelledby="report-list">
+    <h2 id="report-list">{% if is_admin %}Member reports{% else %}My reports{% endif %}</h2>
+    <ul class="workspace-list">
+      {% for issue in issue_page %}
+      <li>
+        <h3>{{ issue.subject }}</h3>
+        <small>{{ issue.get_category_display }} · {{ issue.created_at|date:"j M Y" }} · {{ issue.get_status_display }}</small>
+        <p class="issue-description">{{ issue.description }}</p>
+        {% if is_admin %}
+        <form class="issue-status actions" method="post" action="{% url 'issue-status' issue.id %}">
+          {% csrf_token %}
+          <div>
+            <label for="issue-status-{{ issue.id }}">Status</label>
+            <select id="issue-status-{{ issue.id }}" name="status">
+              {% for value, label in statuses %}<option value="{{ value }}"{% if issue.status == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+            </select>
+          </div>
+          <button class="secondary" type="submit">Update status</button>
+        </form>
+        {% endif %}
+      </li>
+      {% empty %}
+      <li>No reports yet.</li>
+      {% endfor %}
+    </ul>
+    {% if issue_page.has_other_pages %}
+    <nav class="actions" aria-label="Issue pages">
+      {% if issue_page.has_previous %}<a href="?page={{ issue_page.previous_page_number }}">Previous</a>{% endif %}
+      <span>Page {{ issue_page.number }} of {{ issue_page.paginator.num_pages }}</span>
+      {% if issue_page.has_next %}<a href="?page={{ issue_page.next_page_number }}">Next</a>{% endif %}
+    </nav>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

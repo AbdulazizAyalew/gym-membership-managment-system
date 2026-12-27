@@ -1,1 +1,20 @@
-{% extends 'base.html' %}{% block title %}Apply · Gym{% endblock %}{% block content %}<span class="eyebrow">01 / Application</span><h1>Find your rhythm.</h1><p class="lead">Choose your membership plan. Our admin will review your application before payment.</p><div class="grid" aria-label="Membership plan prices">{% for plan in plans %}<article class="card"><span class="eyebrow">{{ plan.name }}</span><p class="price">{{ plan.amount }} <small style="font-size:15px">{{ plan.currency }}</small></p><p class="muted">For {{ plan.months }} month{{ plan.months|pluralize }}</p></article>{% empty %}<div class="notice warning">Plan prices are temporarily unavailable. Please refresh before choosing your plan.</div>{% endfor %}</div><div class="split"><section class="card"><h2>Your details</h2><form method="post">{% csrf_token %}{{ form.as_p }}<button>Submit application →</button></form></section><aside class="card"><h2>What happens next?</h2><p><strong>1.</strong> We review your application.</p><p><strong>2.</strong> Complete your membership payment.</p><p><strong>3.</strong> Receive your digital membership card.</p></aside></div>{% endblock %}
+{% extends 'registration/profile.html' %}
+{% block application_content %}
+<h2>Membership application</h2>
+<p class="lead">Choose a plan and submit your details. A gym admin will review your application before you can pay.</p>
+<div class="grid" aria-label="Membership plan prices">
+  {% for plan in plans %}
+    <article class="card">
+      <h3>{{ plan.name }}</h3>
+      <p class="price">{{ plan.amount }} <small style="font-size:.9rem">{{ plan.currency }}</small></p>
+      <p class="muted">For {{ plan.months }} month{{ plan.months|pluralize }}</p>
+    </article>
+  {% empty %}
+    <p class="notice warning">Plan prices are temporarily unavailable. Refresh before choosing a plan.</p>
+  {% endfor %}
+</div>
+<section class="card" aria-labelledby="application-details">
+  <h2 id="application-details">Your details</h2>
+  <form method="post">{% csrf_token %}{{ form.as_p }}<button type="submit">Submit application</button></form>
+</section>
+{% endblock %}

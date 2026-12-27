@@ -8,7 +8,7 @@ Read `payments/adapters.py` next. PaymentAdapter is the provided adapter interfa
 
 `payments/services.py` holds business rules. create_payment gets the plan from approval, not from a browser field. The server sets the fee. A request UUID makes a repeated form submission return the same order; different inputs with the same UUID are rejected. start_payment prepares checkout. verify_payment checks paid status, reference, amount, currency and test mode before recording verified. Repeating verification returns the same result. Transactions and PostgreSQL row locks prevent simultaneous operations from updating the same order out of order.
 
-`payments/views.py` handles HTTP. Members see only their own orders. Unsafe browser requests need CSRF. The private verified-payment endpoint requires a separate service key; approval consumes it and records that the payment was used. A browser return URL never proves payment. After returning from checkout the member explicitly clicks Verify payment on server. This demo has no webhook endpoint.
+`payments/views.py` handles HTTP. Members see only their own orders. Unsafe browser requests need CSRF. The private verified-payment endpoint requires a separate service key; approval consumes it and records that the payment was used. A browser return URL never proves payment. Opening an existing Chapa order checks it with the provider. Members can also choose Check payment status to retry. Checkout starts from a same-origin POST and opens Chapa from a link on the order page. This demo has no webhook endpoint.
 
 ## Interfaces and ownership
 

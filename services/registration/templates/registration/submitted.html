@@ -1,1 +1,30 @@
-{% extends 'base.html' %}{% block title %}Application received · Gym{% endblock %}{% block content %}<span class="eyebrow">Application received</span><h1>You're on your way.</h1><section class="card"><h2>{{ application.full_name }}</h2><p><span class="badge">Submitted for review</span></p><p>Plan: <strong>{{ application.get_plan_display }}</strong></p><p class="reference">Application reference: {{ application.id }}</p><p class="muted">Your application has been submitted. Open your membership page to see the review outcome when it is available.</p><div class="actions"><a class="button" href="{{ ui_approval }}/approval/card/">Check membership status →</a><a class="button secondary" href="{{ ui_accounts }}/">Back to account</a></div></section>{% endblock %}
+{% extends 'registration/profile.html' %}
+{% block title %}Application status · Profile settings{% endblock %}
+{% block application_content %}
+<section class="card" aria-labelledby="application-summary">
+  <h2 id="application-summary">Application status</h2>
+  {% if review_unavailable %}
+    <p><span class="badge">Status temporarily unavailable</span></p>
+    <p>Your application was submitted. We couldn’t check the latest decision. Refresh to try again.</p>
+  {% elif not review %}
+    <p><span class="badge pending">Awaiting admin review</span></p>
+    <p>Your application was submitted. An admin will review it before you can pay.</p>
+  {% elif review.status == 'rejected' %}
+    <p><span class="badge rejected">Rejected</span></p>
+    <p>An admin declined your application. Open Membership for any review notes.</p>
+  {% else %}
+    <p><span class="badge active">Approved</span></p>
+    {% if review.status == 'awaiting_payment' %}
+      <p>Pay your membership fee to continue.</p>
+    {% else %}
+      <p>Open Membership to see your current membership status.</p>
+    {% endif %}
+  {% endif %}
+  <p>{{ application.full_name }} · {{ application.get_plan_display }} plan</p>
+  <p class="reference">Application reference: {{ application.id }}</p>
+  <div class="actions">
+    {% if review.status == 'awaiting_payment' %}<a class="button" href="{{ ui_payments }}/payments/">Go to payments</a>{% endif %}
+    <a class="button secondary" href="{{ ui_approval }}/approval/card/">Open membership</a>
+  </div>
+</section>
+{% endblock %}

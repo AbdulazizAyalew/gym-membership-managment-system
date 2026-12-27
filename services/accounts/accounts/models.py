@@ -36,3 +36,33 @@ class User(AbstractUser):
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS = []
     objects = UserManager()
+
+
+class GymIssue(models.Model):
+    class Category(models.TextChoices):
+        WEBSITE = "website", "Website issue"
+        EQUIPMENT = "equipment", "Equipment issue"
+        RECOMMENDATION = "recommendation", "Recommendation"
+
+    class Status(models.TextChoices):
+        OPEN = "open", "Open"
+        REVIEWING = "reviewing", "In review"
+        CLOSED = "closed", "Closed"
+
+    reporter = models.ForeignKey(User, on_delete=models.CASCADE)
+    category = models.CharField(max_length=14, choices=Category.choices)
+    subject = models.CharField(max_length=120)
+    description = models.TextField(max_length=2000)
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.OPEN)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ("-created_at", "-pk")
+
+
+class CheckIn(models.Model):
+    member = models.ForeignKey(User, on_delete=models.CASCADE)
+    checked_in_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        indexes = [models.Index(fields=("member", "-checked_in_at"), name="checkin_member_time_idx")]

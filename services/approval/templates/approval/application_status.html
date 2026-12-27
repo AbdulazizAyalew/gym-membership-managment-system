@@ -1,0 +1,19 @@
+{% extends 'approval/status_page.html' %}
+{% block membership_details %}
+<section class="card" aria-labelledby="application-status">
+  {% if status_unavailable %}
+    <h2 id="application-status">Status temporarily unavailable</h2>
+    <p>We couldn’t check your application. Refresh the page to try again.</p>
+    <a class="button secondary" href="{% url 'card' %}">Try again</a>
+  {% elif application %}
+    <h2 id="application-status">Application under review</h2>
+    <p><span class="badge pending">Awaiting admin review</span></p>
+    <p>We’ve received your {{ application.plan|capfirst }} membership application. An admin will review it before you can pay.</p>
+    <a class="button secondary" href="{{ ui_registration }}/registration/apply/">View application</a>
+  {% else %}
+    <h2 id="application-status">No application submitted</h2>
+    <p>Choose a plan and submit an application to get started.</p>
+    <a class="button" href="{{ ui_registration }}/registration/apply/">Apply for membership</a>
+  {% endif %}
+</section>
+{% endblock %}

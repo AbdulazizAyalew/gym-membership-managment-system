@@ -1,18 +1,179 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}Gym Membership{% endblock %}</title>
 <style>
-:root{--bg:#f5f6f2;--ink:#172720;--muted:#64726b;--line:#dce3da;--green:#245a42;--lime:#d8f28b;--white:#fff;--radius:20px}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;line-height:1.6}a{color:var(--green);text-underline-offset:4px}header{background:var(--white);border-bottom:1px solid var(--line)}.nav{max-width:1180px;margin:auto;display:flex;gap:24px;align-items:center;justify-content:space-between;padding:20px 28px}.brand{display:flex;align-items:center;gap:10px;color:var(--ink);text-decoration:none;font-weight:800;letter-spacing:-.5px}.brand-icon{background:var(--green);color:var(--lime);padding:5px 12px;border-radius:10px}.nav-links{display:flex;flex-wrap:wrap;gap:20px}.nav-links a{font-size:14px;text-decoration:none;color:var(--muted)}.nav-links a:hover{color:var(--green)}main{max-width:1180px;margin:auto;padding:48px 28px 72px}h1{font-size:clamp(30px,4.3vw,48px);line-height:1.15;letter-spacing:-1.5px;margin:10px 0 16px}h2{font-size:23px;letter-spacing:-.6px;margin:0 0 14px}h3{margin:0 0 8px}p{margin:0 0 18px}.eyebrow{text-transform:uppercase;font-size:12px;font-weight:750;letter-spacing:2px;color:var(--green)}.muted,small,.helptext{color:var(--muted)}.lead{font-size:18px;max-width:600px;color:var(--muted)}.card{background:var(--white);border:1px solid var(--line);border-radius:var(--radius);padding:28px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:22px;margin:26px 0}.split{display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:start}.auth{max-width:1000px;margin:20px auto}.auth-intro{background:var(--green);color:var(--white);border-radius:28px;padding:40px;min-height:430px;display:flex;flex-direction:column;justify-content:space-between}.auth-intro .eyebrow{color:var(--lime)}.auth-intro p{color:#d6e5db}.auth-intro h1{font-size:45px}.button,button{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--green);color:white;border:1px solid var(--green);border-radius:10px;padding:12px 20px;font:inherit;font-weight:650;cursor:pointer;text-decoration:none}.button.secondary,button.secondary{background:transparent;color:var(--green);border-color:var(--line)}button.danger{background:#983c31;border-color:#983c31}.button:hover,button:hover{filter:brightness(.94)}.actions{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:20px}form p{margin-bottom:18px}label{display:block;font-size:14px;font-weight:650;margin:0 0 6px}input,select,textarea{display:block;width:100%;padding:12px 13px;border:1px solid #bac8be;border-radius:9px;background:white;color:var(--ink);font:inherit}input[type=hidden]{display:none}input:focus,select:focus,button:focus-visible,a:focus-visible{outline:3px solid #a9ca6b;outline-offset:3px}.helptext{display:block;font-size:12px;margin-top:6px}ul.errorlist{list-style:none;color:#9a342b;padding:0;font-size:14px}.helptext ul{padding-left:18px}.badge{display:inline-block;background:#eef3e8;color:var(--green);border-radius:999px;padding:5px 12px;font-size:12px;font-weight:750;text-transform:capitalize}.badge.active,.badge.verified{background:#d8f2d6}.badge.rejected,.badge.exited{background:#fbe9e4;color:#983c31}.badge.suspended,.badge.awaiting_payment,.badge.pending{background:#fff2ce;color:#84600c}.section-heading{margin-top:40px;display:flex;justify-content:space-between;align-items:center;gap:12px}.empty{padding:34px;border:1px dashed #bdcbbf;border-radius:16px;color:var(--muted);text-align:center}.notice{background:#edf3e4;border-left:4px solid #8cac5e;padding:16px 20px;border-radius:8px;margin:22px 0}.notice.warning{background:#fff3d6;border-color:#c99b38}.reference{font-family:ui-monospace,monospace;font-size:12px;overflow-wrap:anywhere;color:var(--muted)}.price{font-size:32px;font-weight:800;letter-spacing:-1px}.id-card{max-width:620px;background:var(--green);color:white;border-radius:24px;padding:32px}.id-card .muted,.id-card .reference{color:#d7e5da}.id-card img{display:block;width:160px;height:160px;background:white;border-radius:12px;padding:8px;margin:24px 0}.step{color:var(--muted);font-size:13px;margin:24px 0}.step strong{color:var(--green)}footer{max-width:1180px;margin:auto;border-top:1px solid var(--line);padding:20px 28px;color:var(--muted);font-size:12px}.inline-form{margin-top:20px;padding-top:20px;border-top:1px solid var(--line)}@media(max-width:720px){.split{grid-template-columns:1fr;gap:22px}.auth-intro{min-height:240px;padding:28px}.auth-intro h1{font-size:36px}.nav{align-items:flex-start;gap:16px;flex-direction:column}.nav-links{gap:14px}main{padding:30px 18px 50px}.card{padding:22px}.grid{grid-template-columns:1fr}}
-
-body{background:#f7f8fa;color:#17242c}.nav{padding:18px 32px}.brand-icon{background:#172e29;color:#c5f2cb}.nav-links{align-items:center}.nav-links a{padding:8px 10px;border-radius:8px}.nav-links a:hover{background:#edf3ef}.nav-links a.button{color:white}main{padding-top:42px}h1{font-size:clamp(30px,3.6vw,44px);letter-spacing:-1.4px}.card{border-color:#e4e9e7;box-shadow:0 4px 20px #182e2310;border-radius:16px}.auth-intro{background:linear-gradient(145deg,#193e32,#0e2423);position:relative;overflow:hidden}.auth-intro:after{content:"";position:absolute;width:240px;height:240px;border:45px solid #ffffff08;border-radius:50%;right:-90px;bottom:-60px;pointer-events:none}.button,button{border-radius:9px;font-size:14px;padding:11px 18px;transition:background .15s,box-shadow .15s}.card h3{margin-top:16px}.badge{letter-spacing:.3px;font-size:11px}.section-heading{margin-bottom:18px}.price{margin:12px 0}input,select{background:#fcfdfc}.grid{gap:20px}footer{color:#75827c}.lead{font-size:16px}.id-card{box-shadow:0 16px 36px #193e3220}
-
-.welcome-home{display:grid;grid-template-columns:1.1fr 1fr;min-height:450px;overflow:hidden;border:1px solid #e0e8e2;border-radius:26px;background:white}.welcome-copy{padding:62px 44px}.welcome-copy h1{font-size:clamp(34px,4vw,54px);margin-bottom:22px}.welcome-copy .lead{line-height:1.9;margin-bottom:30px}.welcome-note{margin-top:22px;font-size:13px;color:var(--muted)}.welcome-art{background:#173d30;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;padding:40px}.welcome-orbit{position:absolute;border:1px solid #afdb7950;border-radius:50%;width:360px;height:360px;right:-80px;top:-90px}.orbit-two{width:460px;height:460px;right:-130px;top:-140px}.welcome-motto{position:relative;color:#e4f4b7;transform:rotate(-6deg)}.welcome-motto span{display:block;font-size:clamp(36px,4vw,58px);line-height:1.05;font-weight:850;letter-spacing:-2px}.welcome-motto small{display:block;margin-top:26px;letter-spacing:2px;font-size:10px;color:#c5d9cc}.welcome-bottom{display:flex;justify-content:space-between;align-items:center;gap:30px;padding:36px 8px}.welcome-bottom p{margin:8px 0 0;font-size:14px}.welcome-line{height:1px;background:var(--line);flex:1;max-width:300px}.welcome-signout{margin-top:16px}.welcome-signout button{padding:6px 12px;font-size:12px}@media(max-width:720px){.welcome-home{grid-template-columns:1fr}.welcome-copy{padding:32px 26px}.welcome-art{min-height:230px}.welcome-motto span{font-size:42px}.welcome-bottom{align-items:flex-start}.welcome-line{display:none}}
+:root {
+  --bg: #f6f5f0; --white: #fff; --ink: #232620; --muted: #5f6559; --line: #dedfd5;
+  --green: #324c35; --lime: #e8efb5; --rail: #1c231d; --radius: 16px;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 1rem/1.55 system-ui, sans-serif; }
+h1, h2, h3, p { margin: 0 0 .8rem; }
+h1 { font-size: clamp(2rem, 4.7vw, 3.6rem); line-height: 1.03; letter-spacing: -.055em; }
+h2 { font-size: 1.3rem; line-height: 1.25; letter-spacing: -.03em; }
+h3 { font-size: 1.05rem; }
+a { color: var(--green); text-underline-offset: .25em; }
+:focus-visible { outline: 3px solid #668144; outline-offset: 3px; }
+[hidden], input[type=hidden] { display: none; }
+.icon { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; }
+.symbols { position: absolute; width: 0; height: 0; overflow: hidden; }
+.skip-link { position: fixed; inset: 8px auto auto 8px; z-index: 5; transform: translateY(-150%); background: white; padding: .5rem 1rem; }
+.skip-link:focus { transform: none; }
+.shell { min-height: 100vh; display: grid; grid-template-columns: 236px minmax(0, 1fr); }
+.rail { position: sticky; top: 0; height: 100vh; height: 100dvh; overflow-y: auto; display: flex; flex-direction: column; background: var(--rail); color: #f3f5eb; padding: 25px 17px 17px; }
+.brand { display: inline-flex; align-items: center; gap: 11px; text-decoration: none; color: inherit; font-weight: 800; letter-spacing: -.04em; }
+.rail .brand { margin: 0 8px 40px; }
+.brand-mark { display: grid; place-items: center; width: 35px; height: 35px; border-radius: 10px; background: var(--lime); color: #233021; }
+.brand-mark .icon { width: 19px; height: 19px; }
+.rail-label { margin: 0 11px 8px; color: #bbc3b7; font-size: .71rem; font-weight: 750; letter-spacing: .085em; text-transform: uppercase; }
+.rail-links { display: grid; gap: 4px; }
+.rail-link { display: flex; align-items: center; justify-content: flex-start; gap: 11px; min-height: 45px; padding: 9px 11px; border-radius: 9px; border: 0; color: #d3d9ce; background: transparent; font: inherit; font-size: .9rem; text-decoration: none; text-align: left; width: 100%; }
+.rail-link:hover { background: #303b30; color: #fff; }
+.rail-link[aria-current] { background: var(--lime); color: #263020; font-weight: 750; }
+.rail :focus-visible { outline-color: var(--lime); }
+.rail-link:focus-visible { outline-offset: -3px; }
+.rail-account { margin-top: auto; padding-top: 25px; }
+.rail-account-inner { padding-top: 13px; border-top: 1px solid #465147; }
+.rail-account .rail-link + .rail-link { margin-top: 3px; }
+.rail-toggle { display: none; }
+.page { min-width: 0; display: flex; flex-direction: column; }
+main { width: min(100%, 1240px); margin-inline: auto; padding: clamp(24px, 4.2vw, 58px); flex: 1; }
+footer { color: var(--muted); font-size: .8rem; padding: 16px clamp(24px, 4.2vw, 58px); }
+.public-header { background: var(--white); border-bottom: 1px solid var(--line); }
+.public-inner { max-width: 1240px; margin: auto; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px clamp(18px, 4vw, 50px); }
+.public-links { display: flex; align-items: center; gap: clamp(8px, 3vw, 24px); font-size: .88rem; }
+.public-links > a { white-space: nowrap; }
+.muted, .lead, small, .helptext { color: var(--muted); }
+.lead { font-size: 1.05rem; max-width: 58ch; }
+.eyebrow { display: block; margin-bottom: 10px; font-size: .73rem; letter-spacing: .08em; font-weight: 750; text-transform: uppercase; color: var(--green); }
+.card, .workspace-panel { background: var(--white); border: 1px solid var(--line); border-radius: var(--radius); padding: clamp(18px, 3vw, 28px); min-width: 0; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 16px; margin-block: 22px; }
+.split { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: start; }
+.auth { margin: 24px auto; max-width: 980px; align-items: stretch; }
+.auth-intro { border-radius: var(--radius); padding: clamp(24px, 5vw, 54px); background: var(--rail); color: #fff; }
+.auth-intro .eyebrow, .auth-intro p, .id-card .muted, .id-card .reference { color: #dae4ce; }
+.button, button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: var(--green); color: white; border: 1px solid transparent; border-radius: 9px; padding: 10px 15px; font: inherit; font-weight: 650; font-size: .9rem; cursor: pointer; text-decoration: none; }
+.button:hover, button:hover { filter: brightness(1.13); }
+.button.secondary, button.secondary { background: white; color: var(--green); border-color: var(--line); }
+button.danger { background: #8a3029; }
+button:disabled, button:disabled:hover { color: #5d6457; background: #e9ebe2; border-color: var(--line); cursor: not-allowed; filter: none; }
+.actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 17px; }
+label { display: block; font-size: .86rem; font-weight: 650; margin: 0 0 5px; }
+input, select, textarea { display: block; width: 100%; min-width: 0; padding: 10px 12px; border: 1px solid #b6bdb0; border-radius: 8px; background: white; color: var(--ink); font: inherit; }
+fieldset { min-width: 0; padding: 0; margin: 0; border: 0; }
+fieldset label:not(:first-child) { margin-top: 10px; }
+:disabled { cursor: not-allowed; }
+.helptext { display: block; margin-top: 5px; font-size: .82rem; }
+.errorlist { color: #8f3026; padding-left: 1.25rem; }
+.badge { display: inline-block; text-transform: capitalize; font-size: .78rem; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: #ebeee4; color: var(--green); }
+.badge.active, .badge.verified { background: #e1efda; }
+.badge.rejected, .badge.exited { color: #832e26; background: #f9e5e0; }
+.badge.suspended, .badge.awaiting_payment, .badge.pending { color: #704614; background: #fcf0d3; }
+.notice, .empty { background: #edf1e4; border: 1px solid var(--line); border-radius: 10px; padding: 15px; margin-block: 14px; }
+.notice.warning { background: #fff2d8; }
+.section-heading { margin-top: 30px; }
+.reference { color: var(--muted); font: .8rem ui-monospace, monospace; overflow-wrap: anywhere; }
+.price { font-size: 2rem; font-weight: 800; letter-spacing: -.04em; }
+.id-card { background: var(--rail); color: white; border-radius: var(--radius); padding: clamp(21px, 4vw, 36px); }
+.id-card img { display: block; width: 160px; max-width: 100%; background: white; border-radius: 10px; padding: 8px; margin-block: 20px; }
+.step, .inline-form { margin-top: 18px; }
+.profile-tabs { display: flex; gap: 22px; border-bottom: 1px solid var(--line); margin: 22px 0; }
+.profile-tabs a { padding: 9px 2px; border-bottom: 2px solid transparent; color: var(--muted); text-decoration: none; }
+.profile-tabs [aria-current=page] { color: var(--ink); border-color: var(--green); font-weight: 750; }
+.workspace-visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (max-width: 850px) {
+  .shell { grid-template-columns: 200px minmax(0, 1fr); }
+  .split { grid-template-columns: 1fr; }
+}
+@media (max-width: 680px) {
+  .shell { display: block; }
+  .rail { position: static; height: auto; padding: 12px 15px; }
+  .rail-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .rail .brand { margin: 0; }
+  .rail-toggle:not([hidden]) { display: inline-flex; color: #f3f5eb; border-color: #657366; background: transparent; }
+  .rail.is-collapsed .rail-navigation, .rail.is-collapsed .rail-account { display: none; }
+  .rail-navigation { margin-top: 17px; }
+  .rail-account { padding-top: 11px; }
+  .public-inner { flex-wrap: wrap; }
+}
 </style>
+{% block extra_head %}{% endblock %}
 </head>
 <body>
-<header><div class="nav"><a class="brand" href="{{ ui_accounts }}/"><span class="brand-icon">G</span> GYM / MEMBERSHIP</a><nav class="nav-links" aria-label="Main navigation">{% if viewer %}<a href="{{ ui_accounts }}/">Overview</a>{% if viewer.role == 'admin' %}<a href="{{ ui_approval }}/approval/">Manage members</a>{% else %}<a href="{{ ui_registration }}/registration/apply/">Application</a><a href="{{ ui_approval }}/approval/card/">Membership</a><a href="{{ ui_payments }}/payments/">Payments</a>{% endif %}<form method="post" action="{{ ui_accounts }}/logout/" style="margin:0">{% csrf_token %}<button class="secondary" style="padding:8px 12px">Sign out</button></form>{% else %}<a href="{{ ui_accounts }}/login/">Sign in</a><a class="button" href="{{ ui_accounts }}/signup/">Join the gym</a>{% endif %}</nav></div></header>
-<main>{% block content %}{% endblock %}</main>
-<footer>GYM / MEMBERSHIP · Move stronger. Live better.</footer>
-</body></html>
+<a class="skip-link" href="#main-content">Skip to content</a>
+<svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="i-gym" viewBox="0 0 24 24"><path d="M3 10v4m4-7v10m10-10v10m4-7v4M7 12h10M3 12h4m10 0h4"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="i-card" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/></symbol>
+  <symbol id="i-visit" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-12 5 2 2 4-4"/></symbol>
+  <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M20 9V6a2 2 0 0 0-2-2H6a3 3 0 0 0 0 6h14a1 1 0 0 1 1 1v7a2 2 0 0 1-2 2H6a3 3 0 0 1-3-3V7m18 7h-5"/><path d="M16 14h.01"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 6-3 7-3 9h18c0-2-3-3-3-9m-8 12a2 2 0 0 0 4 0"/></symbol>
+  <symbol id="i-issues" viewBox="0 0 24 24"><path d="M4 4h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H9l-6 3V5a1 1 0 0 1 1-1zm3 5h10M7 13h7"/></symbol>
+  <symbol id="i-reports" viewBox="0 0 24 24"><path d="M4 3v17h17M8 15v-4m5 4V6m5 9V9"/></symbol>
+  <symbol id="i-person" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M4 21v-2a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v2"/></symbol>
+  <symbol id="i-exit" viewBox="0 0 24 24"><path d="M11 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h6m5-12 4 4-4 4m4-4H9"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14m-5-5 5 5-5 5"/></symbol>
+</svg>
+{% if viewer %}
+<div class="shell">
+  <aside class="rail" aria-label="Workspace sidebar">
+    <div class="rail-top">
+      <a class="brand" href="{{ ui_accounts }}/"><span class="brand-mark"><svg class="icon" aria-hidden="true"><use href="#i-gym"/></svg></span> Gym Membership</a>
+      <button class="rail-toggle" type="button" aria-controls="workspace-navigation workspace-account" aria-expanded="false" hidden>Menu</button>
+    </div>
+    <nav class="rail-navigation" id="workspace-navigation" aria-label="Main navigation">
+      <p class="rail-label">{% if viewer.role == 'admin' %}Gym operations{% else %}Member workspace{% endif %}</p>
+      <div class="rail-links">
+        <a class="rail-link" href="{{ ui_accounts }}/"{% if request.resolver_match.url_name == 'home' %} aria-current="page"{% endif %}><svg class="icon" aria-hidden="true"><use href="#i-home"/></svg> Overview</a>
+        {% if viewer.role == 'admin' %}
+          <a class="rail-link" href="{{ ui_approval }}/approval/"{% if request.resolver_match.url_name == 'dashboard' %} aria-current="page"{% endif %}><svg class="icon" aria-hidden="true"><use href="#i-card"/></svg> Manage members</a>
+        {% else %}
+          <a class="rail-link" href="{{ ui_approval }}/approval/card/"{% if request.resolver_match.url_name == 'card' %} aria-current="page"{% endif %}><svg class="icon" aria-hidden="true"><use href="#i-card"/></svg> Membership</a>
+        {% endif %}
+        <a class="rail-link" href="{{ ui_accounts }}/workspace/attendance/"{% if component == 'attendance' %} aria-current="page"{% endif %}><svg class="icon" aria-hidden="true"><use href="#i-visit"/></svg> Attendance</a>
+        {% if viewer.role == 'admin' %}
+          <a class="rail-link" href="{{ ui_accounts }}/workspace/reports/"{% if component == 'reports' %} aria-current="page"{% endif %}><svg class="icon" aria-hidden="true"><use href="#i-reports"/></svg> Reports</a>
+        {% else %}
+          <a class="rail-link" href="{{ ui_payments }}/payments/"{% if request.resolver_match.url_name == 'payments-home' %} aria-current="page"{% elif request.resolver_match.url_name == 'payment-detail' %} aria-current="location"{% endif %}><svg class="icon" aria-hidden="true"><use href="#i-wallet"/></svg> Payments</a>
+        {% endif %}
+        <a class="rail-link" href="{{ ui_accounts }}/workspace/notifications/"{% if component == 'notifications' %} aria-current="page"{% endif %}><svg class="icon" aria-hidden="true"><use href="#i-bell"/></svg> Notifications</a>
+        <a class="rail-link" href="{{ ui_accounts }}/workspace/issues/"{% if component == 'issues' %} aria-current="page"{% endif %}><svg class="icon" aria-hidden="true"><use href="#i-issues"/></svg> Issues</a>
+      </div>
+    </nav>
+    <div class="rail-account" id="workspace-account">
+      <div class="rail-account-inner">
+        <a class="rail-link" href="{{ ui_accounts }}/profile/"{% if request.resolver_match.url_name == 'profile' %} aria-current="page"{% elif request.resolver_match.url_name == 'apply' %} aria-current="location"{% endif %}><svg class="icon" aria-hidden="true"><use href="#i-person"/></svg> Profile</a>
+        <a class="rail-link" href="{{ ui_accounts }}/sign-out/" target="_top"><svg class="icon" aria-hidden="true"><use href="#i-exit"/></svg>Sign out</a>
+      </div>
+    </div>
+  </aside>
+{% else %}
+<header class="public-header">
+  <div class="public-inner">
+    <a class="brand" href="{{ ui_accounts }}/"><span class="brand-mark"><svg class="icon" aria-hidden="true"><use href="#i-gym"/></svg></span> Gym Membership</a>
+    <nav class="public-links" aria-label="Account navigation"><a href="{{ ui_accounts }}/login/">Sign in</a><a class="button" href="{{ ui_accounts }}/signup/">Join the gym</a></nav>
+  </div>
+</header>
+{% endif %}
+<div class="page">
+  <main id="main-content" tabindex="-1">{% block content %}{% endblock %}</main>
+  <footer>Gym Membership</footer>
+</div>
+{% if viewer %}
+</div>
+<script>
+  const toggle = document.querySelector('.rail-toggle');
+  const rail = toggle.closest('.rail');
+  toggle.hidden = false;
+  rail.classList.add('is-collapsed');
+  toggle.addEventListener('click', () => {
+    const collapsed = rail.classList.toggle('is-collapsed');
+    toggle.setAttribute('aria-expanded', String(!collapsed));
+  });
+</script>
+{% endif %}
+</body>
+</html>

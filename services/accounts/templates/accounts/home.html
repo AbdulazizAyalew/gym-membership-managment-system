@@ -1,27 +1,45 @@
-{% extends 'base.html' %}
-{% block title %}Welcome back · Gym{% endblock %}
+{% extends 'workspace/base.html' %}
+{% block title %}Overview · Gym Membership{% endblock %}
 {% block content %}
-{% if role == 'admin' %}
-<span class="eyebrow">Admin workspace</span>
-<h1>Welcome back, {{ request.user.first_name|default:'admin' }}.</h1>
-<p class="lead">A good day starts with a well-run gym.</p>
-<section class="card"><h2>Your community</h2><p class="muted">Review applications and look after your members.</p><a class="button" href="{{ ui_approval }}/approval/">Manage memberships →</a></section>
-{% else %}
-<section class="welcome-home">
-  <div class="welcome-copy">
-    <span class="eyebrow">Good to see you</span>
-    <h1>Welcome, {{ request.user.first_name|default:'there' }}.</h1>
-    <p class="lead">Make a little time for yourself today.<br>Your next stronger day starts here.</p>
-    <a class="button" href="{{ ui_approval }}/approval/card/">My membership →</a>
-    <p class="welcome-note">Just getting started? <a href="{{ ui_registration }}/registration/apply/">Choose your membership</a></p>
+<div class="workspace">
+  <header class="overview-heading">
+    <h1>Welcome{% if request.user.first_name %}, {{ request.user.first_name }}{% endif %}.</h1>
+  </header>
+  {% if role == 'admin' %}
+  <div class="overview-grid">
+    <section class="access-card">
+      <div>
+        <svg class="icon access-icon" aria-hidden="true"><use href="#i-card"/></svg>
+        <h2>Memberships</h2>
+        <p>Review applications and manage existing memberships.</p>
+      </div>
+      <a class="button" href="{{ ui_approval }}/approval/">Manage members <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+    </section>
+    <section class="overview-shortcuts" aria-labelledby="quick-access">
+      <h2 id="quick-access">Gym operations</h2>
+      <a class="shortcut" href="{% url 'attendance' %}"><svg class="icon" aria-hidden="true"><use href="#i-visit"/></svg><span><strong>Attendance</strong><small>Front desk check-in</small></span><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+      <a class="shortcut" href="{% url 'reports' %}"><svg class="icon" aria-hidden="true"><use href="#i-reports"/></svg><span><strong>Reports</strong><small>Membership and gym usage</small></span><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+      <a class="shortcut" href="{% url 'notifications' %}"><svg class="icon" aria-hidden="true"><use href="#i-bell"/></svg><span><strong>Notifications</strong><small>Admin inbox</small></span><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+      <a class="shortcut" href="{% url 'issues' %}"><svg class="icon" aria-hidden="true"><use href="#i-issues"/></svg><span><strong>Issues</strong><small>Reports and recommendations</small></span><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+    </section>
   </div>
-  <div class="welcome-art" aria-hidden="true">
-    <div class="welcome-orbit orbit-one"></div><div class="welcome-orbit orbit-two"></div>
-    <div class="welcome-motto"><span>ONE DAY<br>AT A TIME.</span><small>SHOW UP FOR YOURSELF.</small></div>
+  {% else %}
+  <div class="overview-grid">
+    <section class="access-card">
+      <div>
+        <svg class="icon access-icon" aria-hidden="true"><use href="#i-card"/></svg>
+        <h2>Your membership</h2>
+        <p>Track your application, check your membership status, or open your digital card.</p>
+      </div>
+      <a class="button" href="{{ ui_approval }}/approval/card/">View membership status <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+    </section>
+    <section class="overview-shortcuts" aria-labelledby="quick-access">
+      <h2 id="quick-access">Quick access</h2>
+      <a class="shortcut" href="{% url 'attendance' %}"><svg class="icon" aria-hidden="true"><use href="#i-visit"/></svg><span><strong>Attendance</strong><small>Visit history and milestones</small></span><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+      <a class="shortcut" href="{{ ui_payments }}/payments/"><svg class="icon" aria-hidden="true"><use href="#i-wallet"/></svg><span><strong>Payments</strong><small>Membership fees and renewals</small></span><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+      <a class="shortcut" href="{% url 'notifications' %}"><svg class="icon" aria-hidden="true"><use href="#i-bell"/></svg><span><strong>Notifications</strong><small>Membership updates and reminders</small></span><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+    </section>
   </div>
-</section>
-<section class="welcome-bottom"><div><span class="eyebrow">Your space</span><p>Membership, payments and renewals.<br><span class="muted">Everything you need is in the menu above.</span></p></div><span class="welcome-line" aria-hidden="true"></span><p class="muted">Small steps.<br>Lasting progress.</p></section>
-{% endif %}
-<p class="muted" style="font-size:12px">{{ request.user.email }}</p>
-
+  {% endif %}
+</div>
 {% endblock %}

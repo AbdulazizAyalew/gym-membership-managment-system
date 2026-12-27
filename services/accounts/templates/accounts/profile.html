@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+{% block title %}Profile settings · Gym Membership{% endblock %}
+{% block content %}
+<h1>Profile settings</h1>
+<nav class="profile-tabs" aria-label="Profile settings">
+  <a href="{% url 'profile' %}" aria-current="page">Account</a>
+  {% if request.user.role == 'member' %}<a href="{{ ui_registration }}/registration/apply/">Application</a>{% endif %}
+</nav>
+<section class="card" aria-labelledby="account-details">
+  <h2 id="account-details">Account details</h2>
+  <dl>
+    <dt class="muted">Name</dt>
+    <dd style="margin:0 0 12px">{{ request.user.get_full_name|default:"—" }}</dd>
+    <dt class="muted">Email</dt>
+    <dd style="margin:0;overflow-wrap:anywhere">{{ request.user.email }}</dd>
+  </dl>
+</section>
+{% endblock %}
