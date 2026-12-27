@@ -10,7 +10,7 @@ from django.db.models.functions import TruncWeek
 from django.shortcuts import redirect, render
 from django.utils import timezone
 from django.utils.formats import date_format
-from django.views.decorators.http import require_http_methods
+from django.views.decorators.http import require_http_methods, require_POST
 
 from ..approval_client import ApprovalUnavailable, membership_data
 from ..models import CheckIn, User
@@ -52,10 +52,28 @@ def attendance(request):
             context["qr_unavailable"] = True
         visits = CheckIn.objects.filter(member=request.user)
         context["visits"] = visits.order_by("-checked_in_at")[:10]
+        context["open_visit"] = visits.filter(checked_out_at__isnull=True).first()
         context["tenth_visit"] = visits.count() >= 10
         weeks = visits.annotate(week=TruncWeek("checked_in_at")).values_list("week", flat=True).order_by("week").distinct()
         context["three_week_streak"] = has_three_week_streak(weeks)
     return render(request, "workspace/attendance.html", context, status=400 if request.method == "POST" else 200)
+
+
+@login_required
+@require_POST
+def check_out(request):
+    if request.user.role != User.Role.MEMBER:
+        raise PermissionDenied
+    # One conditional update, so a repeated submit cannot overwrite the first checkout time.
+    # Membership isn't checked: a member whose plan has just expired must still be able to leave.
+    closed = CheckIn.objects.filter(
+        member=request.user, checked_out_at__isnull=True,
+    ).update(checked_out_at=timezone.now())
+    if closed:
+        messages.success(request, "You’re checked out. See you next time.")
+    else:
+        messages.info(request, "You’re not checked in, so there is no visit to close.")
+    return redirect("attendance")
 
 
 def has_three_week_streak(weeks):

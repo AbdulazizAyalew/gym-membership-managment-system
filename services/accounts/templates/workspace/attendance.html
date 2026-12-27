@@ -21,7 +21,7 @@
   </section>
   <aside class="workspace-panel">
     <h2>Entry requirements</h2>
-    <p>Members need an active, unexpired membership. A member who is already checked in can’t be checked in again while that visit is open.</p>
+    <p>Members need an active, unexpired membership. A member who is already checked in can’t be checked in again until they check out from their own Attendance page.</p>
   </aside>
 </div>
 <script src="{% static 'workspace/scanner.js' %}" defer></script>
@@ -41,6 +41,14 @@
   </section>
   <section class="workspace-panel" aria-labelledby="visits-title">
     <h2 id="visits-title">Recent visits</h2>
+    {% if open_visit %}
+      <form method="post" action="{% url 'attendance-checkout' %}" class="workspace-state">
+        {% csrf_token %}
+        <strong>You’re checked in</strong>
+        <p>Since {{ open_visit.checked_in_at|date:"D, j M Y · H:i" }}. Check out when you leave.</p>
+        <button type="submit">Check out</button>
+      </form>
+    {% endif %}
     <ul class="workspace-list">
       {% for visit in visits %}
         <li><time datetime="{{ visit.checked_in_at|date:'c' }}">{{ visit.checked_in_at|date:"D, j M Y · H:i" }}</time></li>
