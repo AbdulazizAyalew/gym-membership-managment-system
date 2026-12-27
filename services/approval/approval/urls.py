@@ -1,6 +1,8 @@
 from django.urls import path
 from . import views
+from .notifications import notification_events
 urlpatterns = [
+    path("internal/v1/notifications/", notification_events),
     path("api/v1/check-in/", views.check_in_membership, name="check-in-membership"),
     path("api/v1/me/", views.own_membership, name="own-membership"),
     path("applications/review/", views.review, name="review-form"),

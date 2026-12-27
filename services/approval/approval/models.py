@@ -26,8 +26,18 @@ class UsedPayment(models.Model):
     membership = models.ForeignKey(Membership, on_delete=models.PROTECT)
 
 class NotificationEvent(models.Model):
-    # Durable hand-off stub: teammates will implement delivery and retry.
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     kind = models.CharField(max_length=40)
     membership_id = models.UUIDField()
     created_at = models.DateTimeField(auto_now_add=True)
+    expires_on = models.DateField(null=True)
+    acknowledged_at = models.DateTimeField(null=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["membership_id", "expires_on", "kind"],
+                condition=models.Q(kind__in=["reminder_7", "reminder_1", "membership_expired"]),
+                name="unique_scheduled_notification",
+            )
+        ]
