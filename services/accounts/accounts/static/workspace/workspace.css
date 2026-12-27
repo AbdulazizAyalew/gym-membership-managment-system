@@ -82,6 +82,10 @@
 }
 
 .attendance-qr { display: block; max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 10px; }
+.visit-table { width: 100%; margin-top: 12px; border-collapse: collapse; font-size: .92rem; }
+.visit-table th, .visit-table td { padding: 11px 8px 11px 0; border-top: 1px solid var(--line); text-align: left; }
+.visit-table .badge { text-transform: none; }
+.visit-table th { border-top: 0; color: var(--muted); font-size: .8rem; }
 #check-in-camera { display: block; width: 100%; max-width: 420px; margin-top: 15px; border-radius: 10px; }
 #check-in-camera[hidden] { display: none; }
 .issue-description { white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 8px; }

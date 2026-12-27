@@ -49,13 +49,22 @@
         <button type="submit">Check out</button>
       </form>
     {% endif %}
-    <ul class="workspace-list">
-      {% for visit in visits %}
-        <li><time datetime="{{ visit.checked_in_at|date:'c' }}">{{ visit.checked_in_at|date:"D, j M Y · H:i" }}</time></li>
-      {% empty %}
-        <li>No visits recorded yet.</li>
-      {% endfor %}
-    </ul>
+    {% if visits %}
+      <table class="visit-table">
+        <thead><tr><th scope="col">Date</th><th scope="col">Check-in</th><th scope="col">Checkout</th></tr></thead>
+        <tbody>
+        {% for visit in visits %}
+          <tr>
+            <td>{{ visit.checked_in_at|date:"D, j M Y" }}</td>
+            <td><time datetime="{{ visit.checked_in_at|date:'c' }}">{{ visit.checked_in_at|date:"H:i" }}</time></td>
+            <td>{% if visit.checked_out_at %}<time datetime="{{ visit.checked_out_at|date:'c' }}">{% if visit.checked_out_at|date:"Y-m-d" != visit.checked_in_at|date:"Y-m-d" %}{{ visit.checked_out_at|date:"j M, H:i" }}{% else %}{{ visit.checked_out_at|date:"H:i" }}{% endif %}</time>{% else %}<span class="badge active">Checked in</span>{% endif %}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <p>No visits recorded yet.</p>
+    {% endif %}
   </section>
 </div>
 <section class="workspace-panel workspace-results" aria-labelledby="milestones-title">

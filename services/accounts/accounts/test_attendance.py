@@ -60,11 +60,13 @@ class AttendanceTests(TestCase):
         theirs = CheckIn.objects.create(member=self.other)
         self.client.force_login(self.member)
         page = self.client.get(self.url)
+        self.assertContains(page, '<span class="badge active">Checked in</span>', html=True)
         self.assertContains(page, self.checkout_url)
 
         page = self.client.post(self.checkout_url, follow=True)
         self.assertContains(page, "checked out")
         self.assertNotContains(page, self.checkout_url)
+        self.assertNotContains(page, '<span class="badge active">Checked in</span>', html=True)
         mine.refresh_from_db()
         theirs.refresh_from_db()
         self.assertIsNotNone(mine.checked_out_at)
