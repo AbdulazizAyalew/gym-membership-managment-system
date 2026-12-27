@@ -28,5 +28,113 @@ services:
       accounts-db:
         condition: service_healthy
 
+  registration-db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: registration
+      POSTGRES_USER: registration
+      POSTGRES_PASSWORD: ${REGISTRATION_DB_PASSWORD:-local-only-password}
+    volumes:
+      - registration-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U registration -d registration"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+  registration:
+    build: ./services/registration
+    environment:
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?Set DJANGO_SECRET_KEY in .env}
+      DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1,registration
+      PAYMENTS_URL: http://payments:8000
+      DATABASE_HOST: registration-db
+      DATABASE_NAME: registration
+      DATABASE_USER: registration
+      DATABASE_PASSWORD: ${REGISTRATION_DB_PASSWORD:-local-only-password}
+      ACCOUNTS_URL: http://accounts:8000
+    ports:
+      - "127.0.0.1:8001:8000"
+    depends_on:
+      registration-db:
+        condition: service_healthy
+      accounts:
+        condition: service_started
+
+  approval-db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: approval
+      POSTGRES_USER: approval
+      POSTGRES_PASSWORD: ${APPROVAL_DB_PASSWORD:-local-only-password}
+    volumes:
+      - approval-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U approval -d approval"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+  approval:
+    build: ./services/approval
+    environment:
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?Set DJANGO_SECRET_KEY in .env}
+      DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1,approval
+      DATABASE_HOST: approval-db
+      DATABASE_NAME: approval
+      DATABASE_USER: approval
+      DATABASE_PASSWORD: ${APPROVAL_DB_PASSWORD:-local-only-password}
+      ACCOUNTS_URL: http://accounts:8000
+      REGISTRATION_URL: http://registration:8000
+      PAYMENTS_URL: http://payments:8000
+      PAYMENTS_SERVICE_KEY: ${PAYMENTS_SERVICE_KEY:?Set PAYMENTS_SERVICE_KEY in .env}
+    ports:
+      - "127.0.0.1:8002:8000"
+    depends_on:
+      approval-db:
+        condition: service_healthy
+      registration:
+        condition: service_started
+
+  payments-db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: payments
+      POSTGRES_USER: payments
+      POSTGRES_PASSWORD: ${PAYMENTS_DB_PASSWORD:-local-only-password}
+    volumes:
+      - payments-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U payments -d payments"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+  payments:
+    build: ./services/payments
+    environment:
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?Set DJANGO_SECRET_KEY in .env}
+      DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1,payments
+      DATABASE_HOST: payments-db
+      DATABASE_NAME: payments
+      DATABASE_USER: payments
+      DATABASE_PASSWORD: ${PAYMENTS_DB_PASSWORD:-local-only-password}
+      PAYMENT_PROVIDER: ${PAYMENT_PROVIDER:-mock}
+      PAYMENTS_SERVICE_KEY: ${PAYMENTS_SERVICE_KEY:?Set PAYMENTS_SERVICE_KEY in .env}
+      CHAPA_TEST_SECRET_KEY: ${CHAPA_TEST_SECRET_KEY:-}
+      PAYMENTS_PUBLIC_URL: ${PAYMENTS_PUBLIC_URL:-http://localhost:8003}
+      APPROVAL_URL: http://approval:8000
+      ACCOUNTS_URL: http://accounts:8000
+      FEE_MONTHLY: ${FEE_MONTHLY:-500.00}
+      FEE_QUARTERLY: ${FEE_QUARTERLY:-1400.00}
+      FEE_YEARLY: ${FEE_YEARLY:-5000.00}
+    ports:
+      - "127.0.0.1:8003:8000"
+    depends_on:
+      payments-db:
+        condition: service_healthy
+      approval:
+        condition: service_started
+
 volumes:
+  payments-db-data:
+  approval-db-data:
+  registration-db-data:
   accounts-db-data:

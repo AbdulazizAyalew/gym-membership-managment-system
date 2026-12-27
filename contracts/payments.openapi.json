@@ -1,0 +1,522 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Plans and payment component",
+    "version": "0.1.0",
+    "description": "Test payments only. Browser POST routes require CSRF token in form or X-CSRFToken header."
+  },
+  "security": [
+    {
+      "session": []
+    }
+  ],
+  "paths": {
+    "/payments/": {
+      "get": {
+        "summary": "Member fee list and own payment history",
+        "responses": {
+          "200": {
+            "description": "HTML page or redirect"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Login required"
+          },
+          "403": {
+            "description": "Member role or CSRF required"
+          },
+          "404": {
+            "description": "Payment not owned or missing"
+          },
+          "409": {
+            "description": "Unverified, conflicting or mismatched payment"
+          },
+          "503": {
+            "description": "Provider or dependency unavailable; retry the same order"
+          }
+        }
+      }
+    },
+    "/payments/orders/": {
+      "post": {
+        "summary": "Create order from own approved membership; server chooses fee",
+        "responses": {
+          "302": {
+            "description": "HTML page or redirect"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Login required"
+          },
+          "403": {
+            "description": "Member role or CSRF required"
+          },
+          "404": {
+            "description": "Payment not owned or missing"
+          },
+          "409": {
+            "description": "Unverified, conflicting or mismatched payment"
+          },
+          "503": {
+            "description": "Provider or dependency unavailable; retry the same order"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "request_id",
+                  "csrfmiddlewaretoken"
+                ],
+                "properties": {
+                  "purpose": {
+                    "type": "string",
+                    "enum": [
+                      "initial",
+                      "renewal"
+                    ]
+                  },
+                  "request_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "csrfmiddlewaretoken": {
+                    "type": "string"
+                  },
+                  "checkout": {
+                    "type": "string",
+                    "enum": [
+                      "1"
+                    ],
+                    "description": "Initialize and redirect to hosted Chapa checkout; purpose inferred from membership when omitted"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/payments/orders/{payment_id}/": {
+      "parameters": [
+        {
+          "name": "payment_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "get": {
+        "summary": "Own order details",
+        "responses": {
+          "200": {
+            "description": "HTML page or redirect"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Login required"
+          },
+          "403": {
+            "description": "Member role or CSRF required"
+          },
+          "404": {
+            "description": "Payment not owned or missing"
+          },
+          "409": {
+            "description": "Unverified, conflicting or mismatched payment"
+          },
+          "503": {
+            "description": "Provider or dependency unavailable; retry the same order"
+          }
+        }
+      }
+    },
+    "/payments/orders/{payment_id}/start/": {
+      "parameters": [
+        {
+          "name": "payment_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "post": {
+        "summary": "Initialize mock or Chapa test checkout; reuse the order on retry",
+        "responses": {
+          "302": {
+            "description": "HTML page or redirect"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Login required"
+          },
+          "403": {
+            "description": "Member role or CSRF required"
+          },
+          "404": {
+            "description": "Payment not owned or missing"
+          },
+          "409": {
+            "description": "Unverified, conflicting or mismatched payment"
+          },
+          "503": {
+            "description": "Provider or dependency unavailable; retry the same order"
+          }
+        }
+      }
+    },
+    "/payments/orders/{payment_id}/verify/": {
+      "parameters": [
+        {
+          "name": "payment_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "post": {
+        "summary": "Verify provider status, amount, currency, reference and test mode on server",
+        "responses": {
+          "302": {
+            "description": "HTML page or redirect"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Login required"
+          },
+          "403": {
+            "description": "Member role or CSRF required"
+          },
+          "404": {
+            "description": "Payment not owned or missing"
+          },
+          "409": {
+            "description": "Unverified, conflicting or mismatched payment"
+          },
+          "503": {
+            "description": "Provider or dependency unavailable; retry the same order"
+          }
+        }
+      }
+    },
+    "/payments/orders/{payment_id}/mock-complete/": {
+      "parameters": [
+        {
+          "name": "payment_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "post": {
+        "summary": "Explicitly simulate settlement; available only for mock orders in mock mode",
+        "responses": {
+          "302": {
+            "description": "HTML page or redirect"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Login required"
+          },
+          "403": {
+            "description": "Member role or CSRF required"
+          },
+          "404": {
+            "description": "Payment not owned or missing"
+          },
+          "409": {
+            "description": "Unverified, conflicting or mismatched payment"
+          },
+          "503": {
+            "description": "Provider or dependency unavailable; retry the same order"
+          }
+        }
+      }
+    },
+    "/payments/internal/v1/verified/{payment_id}/": {
+      "parameters": [
+        {
+          "name": "payment_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "get": {
+        "summary": "Approval reads a previously server-verified payment on private network",
+        "security": [
+          {
+            "serviceKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Verified payment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "verified",
+                    "account_id",
+                    "application_id",
+                    "plan",
+                    "purpose",
+                    "amount",
+                    "currency",
+                    "provider"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "verified": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "account_id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "application_id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "plan": {
+                      "type": "string",
+                      "enum": [
+                        "monthly",
+                        "quarterly",
+                        "yearly"
+                      ]
+                    },
+                    "purpose": {
+                      "type": "string",
+                      "enum": [
+                        "initial",
+                        "renewal"
+                      ]
+                    },
+                    "amount": {
+                      "type": "string"
+                    },
+                    "currency": {
+                      "type": "string",
+                      "enum": [
+                        "ETB"
+                      ]
+                    },
+                    "provider": {
+                      "type": "string",
+                      "enum": [
+                        "mock",
+                        "chapa"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing or incorrect service key"
+          },
+          "404": {
+            "description": "No verified payment"
+          }
+        }
+      }
+    },
+    "/payments/internal/v1/verified/": {
+      "get": {
+        "summary": "Private account-filtered verified payment choices for admin UI",
+        "security": [
+          {
+            "serviceKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "account_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Verified payments for the account",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "payments": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "application_id",
+                          "purpose",
+                          "amount",
+                          "currency"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "application_id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "purpose": {
+                            "type": "string",
+                            "enum": [
+                              "initial",
+                              "renewal"
+                            ]
+                          },
+                          "amount": {
+                            "type": "string"
+                          },
+                          "currency": {
+                            "type": "string",
+                            "enum": [
+                              "ETB"
+                            ]
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid account UUID"
+          },
+          "403": {
+            "description": "Missing or incorrect service key"
+          }
+        }
+      }
+    },
+    "/payments/api/v1/plans/": {
+      "get": {
+        "summary": "Current fees for application price cards",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Current membership fees",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "plans": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "code",
+                          "name",
+                          "months",
+                          "amount",
+                          "currency"
+                        ],
+                        "properties": {
+                          "code": {
+                            "type": "string",
+                            "enum": [
+                              "monthly",
+                              "quarterly",
+                              "yearly"
+                            ]
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "months": {
+                            "type": "integer",
+                            "enum": [
+                              1,
+                              3,
+                              12
+                            ]
+                          },
+                          "amount": {
+                            "type": "string"
+                          },
+                          "currency": {
+                            "type": "string",
+                            "enum": [
+                              "ETB"
+                            ]
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "session": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "sessionid"
+      },
+      "serviceKey": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-Service-Key"
+      }
+    }
+  }
+}

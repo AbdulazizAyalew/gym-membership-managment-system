@@ -14,7 +14,7 @@ DATABASE_ENGINE=sqlite DJANGO_SECRET_KEY=local-development-only .venv/bin/python
 DATABASE_ENGINE=sqlite DJANGO_SECRET_KEY=local-development-only .venv/bin/python services/accounts/manage.py runserver 127.0.0.1:8000
 ```
 
-Open `/login/`. `createsuperuser` creates an admin role. Member accounts are created only through the service-only registration interface; there is no public user-creation endpoint. SQLite is a local convenience; Docker configuration uses PostgreSQL.
+Open `/login/`. `createsuperuser` creates an admin role. Members can create an account at /signup/. The private account-creation interface also remains available for service calls. SQLite is a local convenience; Docker configuration uses PostgreSQL.
 
 For the accounts tests:
 
@@ -31,3 +31,13 @@ The service accepts `DJANGO_SECRET_KEY`, `DJANGO_DEBUG`, `DJANGO_ALLOWED_HOSTS`,
 ## Component boundaries
 
 See [accounts interface](docs/accounts.md) and [OpenAPI contract](contracts/accounts.openapi.yaml). Other components must call the provided HTTP interface and store account IDs rather than importing accounts models or reading its tables. The accounts service requires PostgreSQL and no other business component.
+
+Approval component: see docs/approval.md for code explanations, policies, test commands and unfinished integration.
+
+Plans and payments: see [step-by-step setup and code defense guide](docs/payments.md). The mock provider works without Chapa credentials; sandbox verification requires a compatible Chapa v1 test account.
+
+## Connected UI
+
+Rebuild with `docker compose up --build -d` after updating. Open http://localhost:8000/ to sign in or create a member account. The account home links to applications, membership and payments. Admins use the admin workspace to select applications and unused verified payments; no manual UUID entry is needed. The navigation currently uses localhost ports; deployment under one origin remains pending.
+
+The shared presentation template lives in `ui/base.html`. Run `python scripts/sync_ui.py` after editing it so each service image receives its own copy. This reuses only presentation assets; component databases and interfaces stay independent. See docs/ui.md for code explanations and verification limits.

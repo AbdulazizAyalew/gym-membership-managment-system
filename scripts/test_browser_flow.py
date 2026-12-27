@@ -1,0 +1,119 @@
+"""Real HTTP smoke test: four services, isolated SQLite databases, browser cookies.
+
+No Docker, real member data or external payment provider is used.
+"""
+import http.cookiejar
+import os
+from pathlib import Path
+import re
+import shutil
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+from urllib.error import HTTPError, URLError
+from urllib.parse import urlencode
+from urllib.request import HTTPCookieProcessor, Request, build_opener
+
+ROOT = Path(__file__).resolve().parent.parent
+SERVICES = ('accounts', 'registration', 'approval', 'payments')
+
+
+def browser():
+    jar = http.cookiejar.CookieJar()
+    return build_opener(HTTPCookieProcessor(jar)), jar
+
+
+def visit(browser_state, url, data=None):
+    opener, jar = browser_state
+    headers = {'Accept': 'text/html'}
+    if data is not None:
+        token = next((cookie.value for cookie in jar if cookie.name == 'csrftoken'), '')
+        headers['X-CSRFToken'] = token
+    request = Request(url, data=urlencode(data).encode() if data is not None else None, headers=headers)
+    try:
+        response = opener.open(request, timeout=15)
+    except HTTPError as exc:
+        response = exc
+    with response:
+        return response.status, response.read().decode(), response.url
+
+
+with tempfile.TemporaryDirectory(prefix='gym-browser-') as temporary:
+    folders, ports, processes, logs = {}, {}, [], []
+    for name in SERVICES:
+        with socket.socket() as sock:
+            sock.bind(('127.0.0.1', 0))
+            ports[name] = sock.getsockname()[1]
+    urls = {name: f'http://127.0.0.1:{ports[name]}' for name in SERVICES}
+    env = {**os.environ, 'DATABASE_ENGINE': 'sqlite', 'DJANGO_SECRET_KEY': 'browser-test-only',
+           'ACCOUNTS_SERVICE_KEY': 'browser-test-only', 'PAYMENTS_SERVICE_KEY': 'browser-test-only',
+           'PAYMENT_PROVIDER': 'mock', 'PYTHONUNBUFFERED': '1',
+           **{name.upper()+'_URL': url for name, url in urls.items()}}
+    try:
+        for name in SERVICES:
+            folder = Path(temporary)/name
+            shutil.copytree(ROOT/'services'/name, folder, ignore=shutil.ignore_patterns('*.sqlite3', '__pycache__', 'staticfiles'))
+            folders[name] = folder
+            subprocess.run([sys.executable, 'manage.py', 'migrate', '--noinput'], cwd=folder, env=env, check=True, capture_output=True)
+        subprocess.run([sys.executable, 'manage.py', 'shell', '-c',
+            "from django.contrib.auth import get_user_model; get_user_model().objects.create_superuser(email='admin@example.test',password='Demo!AdminPass923')"],
+            cwd=folders['accounts'], env=env, check=True, capture_output=True)
+        for name in SERVICES:
+            log = open(Path(temporary)/(name+'.log'), 'w+')
+            logs.append((name, log))
+            processes.append(subprocess.Popen([sys.executable, 'manage.py', 'runserver', f'127.0.0.1:{ports[name]}', '--noreload'],
+                cwd=folders[name], env=env, stdout=log, stderr=log))
+        member = browser()
+        for _ in range(100):
+            try:
+                status, _, _ = visit(member, urls['accounts']+'/signup/')
+                if status == 200:
+                    break
+            except URLError:
+                pass
+            time.sleep(.1)
+        def expect(state, service, path, data=None, status=200):
+            result = visit(state, urls[service]+path, data)
+            assert result[0] == status, (service, path, result[0], result[1][-600:])
+            return result
+        expect(member,'accounts','/signup/', {'email':'member@example.test','first_name':'Demo','last_name':'Member',
+            'password1':'Demo!MemberPass923','password2':'Demo!MemberPass923'})
+        expect(member,'registration','/registration/apply/')
+        expect(member,'payments','/payments/')
+        import uuid
+        expect(member,'payments','/payments/orders/', {'purpose':'initial','request_id':str(uuid.uuid4())},status=409)
+        _, html, _ = expect(member,'registration','/registration/apply/',
+            {'full_name':'Demo Member','phone':'0900000000','plan':'monthly'},status=201)
+        application = re.search(r'Application reference: ([0-9a-f-]{36})',html).group(1)
+        admin = browser()
+        expect(admin,'accounts','/login/')
+        expect(admin,'accounts','/login/',{'username':'admin@example.test','password':'Demo!AdminPass923'})
+        expect(admin,'approval','/approval/')
+        _, dashboard, _ = expect(admin,'approval','/approval/applications/review/',
+            {'application_id':application,'decision':'approve','ui':'1'})
+        membership = re.search(r'/approval/memberships/([0-9a-f-]{36})/actions/',dashboard).group(1)
+        expect(member,'payments','/payments/')
+        _, _, order_url = expect(member,'payments','/payments/orders/',{'purpose':'initial','request_id':str(uuid.uuid4())})
+        payment = re.search(r'/orders/([0-9a-f-]{36})/',order_url).group(1)
+        expect(member,'payments',f'/payments/orders/{payment}/mock-complete/',{})
+        expect(admin,'approval','/approval/')
+        expect(admin,'approval',f'/approval/memberships/{membership}/actions/',{'action':'activate','payment_id':payment,'ui':'1'})
+        _, card, _ = expect(member,'approval','/approval/card/')
+        assert 'Membership is valid.' in card
+        expect(member,'registration','/registration/apply/')
+        expect(member,'accounts','/')
+        print('PASS: real HTTP signup -> application -> approval -> mock payment -> activation -> membership; cookies and CSRF preserved')
+    except Exception:
+        for name, log in logs:
+            log.flush(); log.seek(0)
+            print(name+':\n'+log.read()[-5000:], file=sys.stderr)
+        raise
+    finally:
+        for process in processes:
+            process.terminate()
+        for process in processes:
+            process.wait(timeout=10)
+        for _, log in logs:
+            log.close()

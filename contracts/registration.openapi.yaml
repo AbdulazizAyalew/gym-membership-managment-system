@@ -1,0 +1,66 @@
+openapi: 3.0.3
+info:
+  title: Registration component
+  version: 0.1.0
+paths:
+  /registration/apply/:
+    get:
+      summary: Member application form or existing submission
+      security: [{session: []}]
+      responses:
+        '200': {description: HTML form or submitted application}
+        '401': {description: Authentication required}
+        '403': {description: Member role required}
+        '503': {description: Accounts unavailable}
+    post:
+      summary: Submit membership application with CSRF protection
+      security: [{session: []}]
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [full_name, phone, plan, csrfmiddlewaretoken]
+              properties:
+                full_name: {type: string, maxLength: 150}
+                phone: {type: string, maxLength: 30}
+                plan: {type: string, enum: [monthly, quarterly, yearly]}
+                csrfmiddlewaretoken: {type: string}
+      responses:
+        '201': {description: Application submitted HTML}
+        '200': {description: Existing application HTML}
+        '400': {description: Invalid form HTML}
+        '401': {description: Authentication required}
+        '403': {description: Invalid CSRF token or wrong role}
+        '409': {description: Concurrent duplicate submission}
+        '503': {description: Accounts unavailable}
+  /registration/api/v1/applications/:
+    get:
+      summary: Admin lists submitted applications in submission order
+      security: [{session: []}]
+      responses:
+        '200':
+          description: Application list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  applications:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: {type: string, format: uuid}
+                        account_id: {type: string, format: uuid}
+                        full_name: {type: string}
+                        phone: {type: string}
+                        plan: {type: string, enum: [monthly, quarterly, yearly]}
+                        submitted_at: {type: string, format: date-time}
+        '401': {description: Authentication required}
+        '403': {description: Admin required}
+        '503': {description: Accounts unavailable}
+components:
+  securitySchemes:
+    session: {type: apiKey, in: cookie, name: sessionid}

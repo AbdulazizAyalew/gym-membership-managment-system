@@ -2,19 +2,19 @@ import json
 import os
 import secrets
 
-from django.contrib.auth import get_user_model
+from django.contrib.auth import get_user_model, login
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError
 from django.http import JsonResponse
-from django.shortcuts import render
+from django.shortcuts import render, redirect
 from django.urls import reverse_lazy
 from django.views.decorators.csrf import csrf_exempt
-from django.views.decorators.http import require_GET, require_POST
+from django.views.decorators.http import require_GET, require_POST, require_http_methods
 from django.contrib.auth.views import LoginView, LogoutView
 
-from .forms import EmailLoginForm
+from .forms import EmailLoginForm, MemberSignupForm
 
 
 class AccountLoginView(LoginView):
@@ -87,3 +87,23 @@ def member_identity(request, user_id):
     except get_user_model().DoesNotExist:
         return JsonResponse({"error": "not_found"}, status=404)
     return JsonResponse({"id": str(user.pk), "email": user.email, "role": user.role, "is_active": user.is_active})
+
+
+@require_http_methods(["GET", "POST"])
+def signup(request):
+    if request.user.is_authenticated:
+        return redirect("home")
+    form = MemberSignupForm(request.POST if request.method == "POST" else None)
+    if request.method == "POST" and form.is_valid():
+        try:
+            user = form.save(commit=False)
+            user.role = "member"
+            user.is_staff = False
+            user.is_superuser = False
+            user.save()
+        except IntegrityError:
+            form.add_error("email", "An account with this email already exists.")
+        else:
+            login(request, user, backend="django.contrib.auth.backends.ModelBackend")
+            return redirect("home")
+    return render(request, "accounts/signup.html", {"form": form}, status=400 if request.method == "POST" else 200)

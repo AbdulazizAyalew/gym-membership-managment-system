@@ -6,6 +6,32 @@ info:
 servers:
   - url: http://localhost:8000
 paths:
+  /signup/:
+    get:
+      summary: Public member account form
+      responses:
+        '200': {description: HTML member sign-up form}
+        '302': {description: Already authenticated; redirect to account}
+    post:
+      summary: Create member account and sign in; role cannot be chosen by caller
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [email, first_name, last_name, password1, password2, csrfmiddlewaretoken]
+              properties:
+                email: {type: string, format: email}
+                first_name: {type: string, maxLength: 150}
+                last_name: {type: string, maxLength: 150}
+                password1: {type: string, format: password}
+                password2: {type: string, format: password}
+                csrfmiddlewaretoken: {type: string}
+      responses:
+        '302': {description: Member created and session established; redirect to account}
+        '400': {description: Invalid or duplicate account; form with errors}
+        '403': {description: Invalid CSRF token}
   /login/:
     get:
       operationId: loginForm

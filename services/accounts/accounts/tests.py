@@ -78,3 +78,59 @@ class AccountsTests(TestCase):
     @patch.dict("os.environ", {"ACCOUNTS_SERVICE_KEY": ""})
     def test_internal_endpoint_disabled_without_key(self):
         self.assertEqual(self.client.post(reverse("create-member"), data="{}", content_type="application/json", HTTP_X_SERVICE_KEY="anything").status_code, 403)
+
+
+class SignupTests(TestCase):
+    def payload(self, **extra):
+        return {"email": "New@Example.Test", "first_name": "Demo", "last_name": "Member", "password1": "New!StrongPass234", "password2": "New!StrongPass234", **extra}
+
+    def test_public_signup_forces_member_role(self):
+        response = self.client.post("/signup/", self.payload(role="admin", is_staff="true", is_superuser="true"))
+        self.assertRedirects(response, "/")
+        user = get_user_model().objects.get(email="new@example.test")
+        self.assertEqual(user.role, "member")
+        self.assertFalse(user.is_staff)
+        self.assertFalse(user.is_superuser)
+        self.assertTrue(user.check_password("New!StrongPass234"))
+
+    def test_duplicate_email_and_weak_password(self):
+        self.client.post("/signup/", self.payload())
+        self.client.logout()
+        self.assertEqual(self.client.post("/signup/", self.payload(email="NEW@example.test")).status_code, 400)
+        self.assertEqual(self.client.post("/signup/", self.payload(email="other@example.test", password1="123", password2="123")).status_code, 400)
+        self.assertEqual(get_user_model().objects.count(), 1)
+
+    def test_signup_requires_csrf(self):
+        self.assertEqual(Client(enforce_csrf_checks=True).post("/signup/", self.payload()).status_code, 403)
+
+    def test_navigation_matches_role(self):
+        response = self.client.get("/login/")
+        self.assertContains(response, "Join the gym")
+        self.assertNotContains(response, "Manage members")
+        self.client.post("/signup/", self.payload())
+        response = self.client.get("/")
+        self.assertNotContains(response, "Manage members")
+        self.client.logout()
+        admin = get_user_model().objects.create_superuser(email="admin@example.test", password="Strong!Pass234")
+        self.client.force_login(admin)
+        response = self.client.get("/")
+        self.assertContains(response, "Manage members")
+        self.assertNotContains(response, '>Payments</a>')
+
+    def test_signup_does_not_display_password_instruction_list(self):
+        response = self.client.get("/signup/")
+        self.assertNotContains(response, "Your password can’t")
+        self.assertNotContains(response, "Your password must contain")
+
+    def test_signout_from_other_gym_page_with_csrf(self):
+        user = get_user_model().objects.create_user(email="logout@example.test", password="Strong!Pass234")
+        browser = Client(enforce_csrf_checks=True)
+        browser.force_login(user)
+        response = browser.get("/")
+        self.assertContains(response, ">Sign out</button>")
+        self.assertNotContains(response, "Account & sign out")
+        token = browser.cookies["csrftoken"].value
+        self.assertEqual(browser.post("/logout/", HTTP_X_CSRFTOKEN=token, HTTP_ORIGIN="https://untrusted.example").status_code, 403)
+        response = browser.post("/logout/", HTTP_X_CSRFTOKEN=token, HTTP_ORIGIN="http://localhost:8001")
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(browser.get("/api/v1/auth/me/").status_code, 401)

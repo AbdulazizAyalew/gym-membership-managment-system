@@ -34,6 +34,7 @@ TEMPLATES = [{
     "OPTIONS": {"context_processors": [
         "django.template.context_processors.debug",
         "django.template.context_processors.request",
+        "config.ui.navigation",
         "django.contrib.auth.context_processors.auth",
         "django.contrib.messages.context_processors.messages",
     ]},
@@ -72,3 +73,20 @@ SESSION_COOKIE_SAMESITE = "Lax"
 CSRF_COOKIE_SAMESITE = "Lax"
 SESSION_COOKIE_SECURE = not DEBUG and os.getenv("DJANGO_HTTPS", "false").lower() == "true"
 CSRF_COOKIE_SECURE = SESSION_COOKIE_SECURE
+
+# Send unexpected server errors to container logs, including when DEBUG is off.
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "handlers": {"console": {"class": "logging.StreamHandler"}},
+    "loggers": {"django.request": {"handlers": ["console"], "level": "ERROR", "propagate": False}},
+}
+
+# Our local browser services share the accounts login and CSRF cookie.
+# Only these explicitly configured origins may submit the sign-out form.
+CSRF_TRUSTED_ORIGINS = [
+    os.getenv("REGISTRATION_BROWSER_URL", "http://localhost:8001"),
+    os.getenv("APPROVAL_BROWSER_URL", "http://localhost:8002"),
+    os.getenv("PAYMENTS_BROWSER_URL", "http://localhost:8003"),
+    "http://127.0.0.1:8001", "http://127.0.0.1:8002", "http://127.0.0.1:8003",
+]
