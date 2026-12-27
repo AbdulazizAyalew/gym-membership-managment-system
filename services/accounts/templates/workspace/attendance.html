@@ -11,6 +11,14 @@
 <div class="workspace-columns">
   <section class="workspace-panel">
     <h2>Member check-in</h2>
+    {% if scanned_visit %}
+      <form method="post" action="{% url 'attendance-admin-checkout' scanned_visit.pk %}" class="workspace-state">
+        {% csrf_token %}
+        <strong>{{ scanned_visit.member.get_full_name|default:scanned_visit.member.email }} has an open visit</strong>
+        <p>Check them out if they’re leaving or forgot to check out last time. The checkout time will be now.</p>
+        <button type="submit">Check out</button>
+      </form>
+    {% endif %}
     <p>Scan the member’s QR code with the camera or a connected scanner, or paste the membership code.</p>
     <form method="post" id="check-in-form">
       {% csrf_token %}
@@ -25,7 +33,7 @@
   </section>
   <aside class="workspace-panel">
     <h2>Entry requirements</h2>
-    <p>Members need an active, unexpired membership. A member who is already checked in can’t be checked in again until they check out from their own Attendance page.</p>
+    <p>Members need an active, unexpired membership. A member who is already checked in can’t be checked in again until their visit is checked out, by them or by you after a scan.</p>
   </aside>
 </div>
 <script src="{% static 'workspace/scanner.js' %}" defer></script>

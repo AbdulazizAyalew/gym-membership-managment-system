@@ -6,7 +6,7 @@ from unittest.mock import patch
 from django.apps import apps
 from django.db import IntegrityError, transaction
 from django.test import Client, TestCase
-from django.urls import reverse_lazy
+from django.urls import reverse, reverse_lazy
 from django.utils import timezone
 
 from .approval_client import ApprovalUnavailable
@@ -88,6 +88,45 @@ class AttendanceTests(TestCase):
         strict = Client(enforce_csrf_checks=True)
         strict.force_login(self.member)
         self.assertEqual(strict.post(self.checkout_url).status_code, 403)
+
+    def test_admin_can_check_out_a_member_after_a_repeat_scan(self, membership_data):
+        self.assertNotContains(self.scan(membership_data, self.member), "has an open visit")
+        visit = CheckIn.objects.get()
+        checkout = reverse("attendance-admin-checkout", args=[visit.pk])
+        self.assertContains(self.scan(membership_data, self.member), checkout)
+        # The button belongs to that scan only.
+        self.assertNotContains(self.client.get(self.url), checkout)
+
+        response = self.client.post(checkout, follow=True)
+        self.assertContains(response, "Demo Member is checked out.")
+        self.assertEqual(response.context["occupancy"], 0)
+        visit.refresh_from_db()
+        first_time = visit.checked_out_at
+        self.assertIsNotNone(first_time)
+
+        # A stale page must not change that visit or close the member's next one.
+        self.scan(membership_data, self.member)
+        self.assertContains(self.client.post(checkout, follow=True), "already checked out")
+        visit.refresh_from_db()
+        self.assertEqual(visit.checked_out_at, first_time)
+        self.assertEqual(CheckIn.objects.filter(checked_out_at=None).count(), 1)
+
+    def test_admin_checkout_access(self, membership_data):
+        visit = CheckIn.objects.create(member=self.member)
+        checkout = reverse("attendance-admin-checkout", args=[visit.pk])
+        self.assertEqual(self.client.post(checkout).status_code, 302)
+        for user in (self.member, self.other):
+            self.client.force_login(user)
+            self.assertEqual(self.client.post(checkout).status_code, 403)
+        strict = Client(enforce_csrf_checks=True)
+        strict.force_login(self.admin)
+        self.assertEqual(strict.post(checkout).status_code, 403)
+        self.client.force_login(self.admin)
+        self.assertEqual(self.client.get(checkout).status_code, 405)
+        missing = reverse("attendance-admin-checkout", args=[visit.pk + 1])
+        self.assertEqual(self.client.post(missing).status_code, 404)
+        visit.refresh_from_db()
+        self.assertIsNone(visit.checked_out_at)
 
     def test_occupancy_counts_open_visits_and_requires_sign_in(self, membership_data):
         self.assertEqual(self.client.get(self.occupancy_url).status_code, 401)

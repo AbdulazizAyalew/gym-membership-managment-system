@@ -8,6 +8,7 @@ urlpatterns = [
     path("workspace/notifications/", notifications.notifications, name="notifications"),
     path("workspace/attendance/", attendance.attendance, name="attendance"),
     path("workspace/attendance/checkout/", attendance.check_out, name="attendance-checkout"),
+    path("workspace/attendance/visits/<int:visit_id>/checkout/", attendance.admin_check_out, name="attendance-admin-checkout"),
     path("workspace/attendance/occupancy/", attendance.occupancy, name="attendance-occupancy"),
     path("workspace/reports/", reports.reports, name="reports"),
     path("workspace/issues/", issues.issues, name="issues"),

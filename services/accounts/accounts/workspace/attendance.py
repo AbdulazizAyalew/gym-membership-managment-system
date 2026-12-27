@@ -8,7 +8,7 @@ from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.db.models.functions import TruncWeek
 from django.http import JsonResponse
-from django.shortcuts import redirect, render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.formats import date_format
 from django.views.decorators.cache import never_cache
@@ -52,6 +52,10 @@ def attendance(request):
             else:
                 return redirect("attendance")
         context["scan_form"] = form
+        # Offered once, straight after a scan finds that the member is already checked in.
+        context["scanned_visit"] = CheckIn.objects.select_related("member").filter(
+            pk=request.session.pop("scanned_visit", None), checked_out_at__isnull=True,
+        ).first()
     else:
         if request.method == "POST":
             raise PermissionDenied
@@ -83,6 +87,22 @@ def check_out(request):
         messages.success(request, "You’re checked out. See you next time.")
     else:
         messages.info(request, "You’re not checked in, so there is no visit to close.")
+    return redirect("attendance")
+
+
+@login_required
+@require_POST
+def admin_check_out(request, visit_id):
+    """Close the scanned visit for a member who forgot to check out."""
+    if request.user.role != User.Role.ADMIN:
+        raise PermissionDenied
+    # The visit is named explicitly so an old page cannot close a newer visit.
+    visit = get_object_or_404(CheckIn.objects.select_related("member"), pk=visit_id)
+    name = visit.member.get_full_name() or visit.member.email
+    if CheckIn.objects.filter(pk=visit.pk, checked_out_at__isnull=True).update(checked_out_at=timezone.now()):
+        messages.success(request, f"{name} is checked out.")
+    else:
+        messages.info(request, f"{name} had already checked out of that visit.")
     return redirect("attendance")
 
 
@@ -129,6 +149,7 @@ def record_check_in(request, member_id):
         if created:
             messages.success(request, f"{name} is checked in.")
         else:
+            request.session["scanned_visit"] = visit.pk
             since = date_format(timezone.localtime(visit.checked_in_at), "j M Y, H:i")
             messages.warning(
                 request, f"{name} is already checked in since {since}. No new visit was recorded.",
