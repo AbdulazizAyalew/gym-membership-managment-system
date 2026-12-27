@@ -172,8 +172,8 @@ class ApprovalTests(TestCase):
         self.assertNotContains(received, "Open payments")
         self.assertEqual([step["state"] for step in received.context["progress_steps"]],
                          ["done", "done", "done", "current"])
-        lookup.assert_called_with(membership.account_id)
         membership.refresh_from_db()
+        lookup.assert_called_with(membership.account_id)
         self.assertEqual(membership.status, "awaiting_payment")
 
         lookup.side_effect = DependencyUnavailable()
