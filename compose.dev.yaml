@@ -15,6 +15,15 @@ x-django-environment: &django-environment
   SHARED_UI_DIR: /shared-ui
 
 services:
+  notifications:
+    build:
+      <<: *django-build
+      args:
+        <<: *django-build-args
+        COMPONENT: accounts
+    volumes:
+      - ./services/accounts:/app:ro
+
   accounts:
     <<: *django-dev
     build:
