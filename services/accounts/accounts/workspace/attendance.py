@@ -7,10 +7,12 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.db.models.functions import TruncWeek
+from django.http import JsonResponse
 from django.shortcuts import redirect, render
 from django.utils import timezone
 from django.utils.formats import date_format
-from django.views.decorators.http import require_http_methods, require_POST
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from ..approval_client import ApprovalUnavailable, membership_data
 from ..models import CheckIn, User
@@ -22,11 +24,19 @@ class CheckInForm(forms.Form):
     }))
 
 
+def current_occupancy():
+    return CheckIn.objects.filter(checked_out_at__isnull=True).count()
+
+
 @login_required
+@never_cache
 @require_http_methods(["GET", "POST"])
 def attendance(request):
     is_admin = request.user.role == User.Role.ADMIN
-    context = {"component": "attendance", "page_title": "Attendance", "is_admin": is_admin}
+    context = {
+        "component": "attendance", "page_title": "Attendance", "is_admin": is_admin,
+        "occupancy": current_occupancy(),
+    }
     session = request.session.session_key
     if is_admin:
         form = CheckInForm(request.POST if request.method == "POST" else None)
@@ -74,6 +84,15 @@ def check_out(request):
     else:
         messages.info(request, "You’re not checked in, so there is no visit to close.")
     return redirect("attendance")
+
+
+@require_GET
+@never_cache
+def occupancy(request):
+    """Current count for the Attendance page to poll. Never includes who is checked in."""
+    if not request.user.is_authenticated:
+        return JsonResponse({"error": "authentication_required"}, status=401)
+    return JsonResponse({"occupancy": current_occupancy()})
 
 
 def has_three_week_streak(weeks):

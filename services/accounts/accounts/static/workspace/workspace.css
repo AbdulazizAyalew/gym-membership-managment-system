@@ -82,6 +82,7 @@
 }
 
 .attendance-qr { display: block; max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 10px; }
+#occupancy-count { color: var(--ink); font-size: 2rem; letter-spacing: -.04em; margin-right: 4px; }
 .visit-table { width: 100%; margin-top: 12px; border-collapse: collapse; font-size: .92rem; }
 .visit-table th, .visit-table td { padding: 11px 8px 11px 0; border-top: 1px solid var(--line); text-align: left; }
 .visit-table .badge { text-transform: none; }

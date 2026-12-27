@@ -17,6 +17,7 @@ from .models import CheckIn, User
 class AttendanceTests(TestCase):
     url = reverse_lazy("attendance")
     checkout_url = reverse_lazy("attendance-checkout")
+    occupancy_url = reverse_lazy("attendance-occupancy")
 
     @classmethod
     def setUpTestData(cls):
@@ -35,6 +36,7 @@ class AttendanceTests(TestCase):
         response = self.scan(membership_data, self.member)
         self.assertContains(response, "Demo Member is already checked in since")
         self.assertEqual(CheckIn.objects.count(), 1)
+        self.assertEqual(response.context["occupancy"], 1)
 
     def test_member_can_return_after_checkout(self, membership_data):
         self.scan(membership_data, self.member)
@@ -86,6 +88,15 @@ class AttendanceTests(TestCase):
         strict = Client(enforce_csrf_checks=True)
         strict.force_login(self.member)
         self.assertEqual(strict.post(self.checkout_url).status_code, 403)
+
+    def test_occupancy_counts_open_visits_and_requires_sign_in(self, membership_data):
+        self.assertEqual(self.client.get(self.occupancy_url).status_code, 401)
+        CheckIn.objects.create(member=self.member)
+        CheckIn.objects.create(member=self.other)
+        self.client.force_login(self.member)
+        self.assertEqual(self.client.get(self.occupancy_url).json(), {"occupancy": 2})
+        self.client.post(self.checkout_url)
+        self.assertEqual(self.client.get(self.occupancy_url).json(), {"occupancy": 1})
 
     def test_database_rejects_a_second_open_visit(self, membership_data):
         CheckIn.objects.create(member=self.member)

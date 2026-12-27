@@ -3,6 +3,10 @@
 {% block introduction %}{% if is_admin %}Scan a member’s QR code to check them in.{% else %}Show your QR code at the front desk and view your recent visits.{% endif %}{% endblock %}
 {% block workspace %}
 {% for message in messages %}<p class="notice{% if message.level_tag == 'warning' %} warning{% endif %}" role="status">{{ message }}</p>{% endfor %}
+<section class="workspace-panel attendance-occupancy" aria-labelledby="occupancy-title">
+  <h2 id="occupancy-title">Who’s at the gym</h2>
+  <p><strong id="occupancy-count" data-url="{% url 'attendance-occupancy' %}">{{ occupancy }}</strong> checked in now</p>
+</section>
 {% if is_admin %}
 <div class="workspace-columns">
   <section class="workspace-panel">
@@ -75,4 +79,5 @@
   </ul>
 </section>
 {% endif %}
+<script src="{% static 'workspace/occupancy.js' %}" defer></script>
 {% endblock %}
