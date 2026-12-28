@@ -146,7 +146,9 @@ with tempfile.TemporaryDirectory(prefix='gym-browser-') as temporary:
         _, scanned, _ = expect(admin, 'accounts', '/workspace/attendance/', {'membership_code': code})
         assert 'Demo Member is already checked in' in scanned
         assert expect(member, 'accounts', '/workspace/attendance/occupancy/')[1] == '{"occupancy": 1}'
-        _, attendance, _ = expect(member, 'accounts', '/workspace/attendance/checkout/', {})
+        _, attendance, _ = expect(member, 'accounts', '/workspace/attendance/')
+        checkout_path = re.search(r'action="(/workspace/attendance/checkout/\d+/)"', attendance).group(1)
+        _, attendance, _ = expect(member, 'accounts', checkout_path, {})
         assert 'checked out' in attendance
         assert expect(member, 'accounts', '/workspace/attendance/occupancy/')[1] == '{"occupancy": 0}'
         def process_notifications(*args):

@@ -54,7 +54,7 @@
   <section class="workspace-panel" aria-labelledby="visits-title">
     <h2 id="visits-title">Recent visits</h2>
     {% if open_visit %}
-      <form method="post" action="{% url 'attendance-checkout' %}" class="workspace-state">
+      <form method="post" action="{% url 'attendance-checkout' open_visit.pk %}" class="workspace-state">
         {% csrf_token %}
         <strong>You’re checked in</strong>
         <p>Since {{ open_visit.checked_in_at|date:"D, j M Y · H:i" }}. Check out when you leave.</p>
