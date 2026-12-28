@@ -35,6 +35,7 @@ jobs:
       - name: Run component suites
         run: |
           for service in accounts registration approval payments; do
+            python "services/$service/manage.py" collectstatic --noinput --verbosity 0
             python "services/$service/manage.py" test "$service"
           done
       - name: Run Payments–Approval contract test
