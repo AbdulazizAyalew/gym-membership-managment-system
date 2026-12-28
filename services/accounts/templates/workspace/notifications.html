@@ -1,17 +1,10 @@
 {% extends 'workspace/base.html' %}
-{% block introduction %}{% if is_admin %}Follow new applications and review decisions.{% else %}Keep up with your application, membership changes and renewal reminders.{% endif %}{% endblock %}
+{% block introduction %}{% if is_admin %}See new membership applications and issue reports.{% else %}Keep up with your application, membership changes and renewal reminders.{% endif %}{% endblock %}
 {% block workspace %}
 <div class="{% if not is_admin %}workspace-columns{% endif %}">
   <section class="workspace-panel" aria-labelledby="inbox-title">
     <div class="workspace-panel-heading">
       <h2 id="inbox-title">{% if is_admin %}Admin inbox{% else %}Inbox{% endif %}{% if unread %} <span class="badge active">{{ unread }} unread</span>{% endif %}</h2>
-      {% if unread %}
-      <form method="post" action="{% url 'notifications-read-all' %}">
-        {% csrf_token %}
-        <input type="hidden" name="page" value="{{ page.number }}">
-        <button type="submit" class="secondary">Mark all as read</button>
-      </form>
-      {% endif %}
     </div>
     {% if unavailable %}
     <div class="workspace-state" role="alert">
@@ -22,22 +15,13 @@
     <ul class="workspace-list inbox">
       {% for notice in page %}
       <li>
-        <div class="workspace-panel-heading">
-          <h3>{{ notice.title }}</h3>
-          {% if notice.read_at %}<span class="badge">Read</span>{% else %}<span class="badge active">Unread</span>{% endif %}
-        </div>
-        <small><time datetime="{{ notice.created_at|date:'c' }}">{{ notice.created_at|date:"M j, Y · H:i T" }}</time></small>
-        <p>{{ notice.message }}</p>
-        <div class="actions">
-          {% if is_admin %}<a href="{{ ui_approval }}/approval/">Manage members</a>{% else %}<a href="{{ ui_approval }}/approval/card/">View membership</a>{% endif %}
-          {% if not notice.read_at %}
-          <form method="post" action="{% url 'notification-read' notice.pk %}">
-            {% csrf_token %}
-            <input type="hidden" name="page" value="{{ page.number }}">
-            <button type="submit" class="secondary">Mark as read</button>
-          </form>
-          {% endif %}
-        </div>
+        <form method="post" action="{% url 'notification-detail' notice.pk %}">
+          {% csrf_token %}
+          <button type="submit" class="notification-open secondary">
+            <span><strong>{{ notice.title }}</strong><small><time datetime="{{ notice.created_at|date:'c' }}">{{ notice.created_at|date:"M j, Y · H:i T" }}</time></small></span>
+            {% if notice.read_at %}<span class="badge">Read</span>{% else %}<span class="badge active">Unread</span>{% endif %}
+          </button>
+        </form>
       </li>
       {% endfor %}
     </ul>
@@ -51,7 +35,7 @@
     {% else %}
     <div class="workspace-state">
       <strong>No notifications yet</strong>
-      <p>{% if is_admin %}New applications and decisions will appear here.{% else %}Your updates will appear here.{% endif %}</p>
+      <p>{% if is_admin %}New membership applications and issue reports will appear here.{% else %}Your updates will appear here.{% endif %}</p>
     </div>
     {% endif %}
   </section>

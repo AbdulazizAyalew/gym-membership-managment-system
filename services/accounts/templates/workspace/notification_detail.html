@@ -1,0 +1,18 @@
+{% extends 'workspace/base.html' %}
+{% block workspace %}
+<section class="workspace-panel" aria-labelledby="notice-title">
+  <h2 id="notice-title">{{ notice.title }}</h2>
+  <p><time datetime="{{ notice.created_at|date:'c' }}">{{ notice.created_at|date:"M j, Y · H:i T" }}</time></p>
+  <div>{{ notice.message|linebreaks }}</div>
+  <div class="actions">
+    <a href="{% url 'notifications' %}">Back to inbox</a>
+    {% if not is_admin %}
+      <a href="{{ ui_approval }}/approval/card/">View membership</a>
+    {% elif notice.kind == 'issue_submitted' %}
+      <a href="{% url 'issues' %}">Open issues</a>
+    {% else %}
+      <a href="{{ ui_approval }}/approval/">Manage members</a>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

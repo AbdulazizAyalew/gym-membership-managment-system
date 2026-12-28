@@ -88,6 +88,9 @@ class CheckIn(models.Model):
         )]
 
 
+ADMIN_INBOX_KINDS = ("application_submitted", "issue_submitted")
+
+
 class Notification(models.Model):
     class EmailStatus(models.TextChoices):
         PENDING = "pending"

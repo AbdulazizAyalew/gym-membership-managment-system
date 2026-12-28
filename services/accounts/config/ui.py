@@ -1,5 +1,9 @@
 import os
 
+from django.db import DatabaseError
+
+from accounts.models import ADMIN_INBOX_KINDS
+
 
 def browser_urls(request):
     loopback = "127.0.0.1" if request.get_host().split(":")[0] == "127.0.0.1" else "localhost"
@@ -11,8 +15,21 @@ def browser_urls(request):
     }
 
 
+def notification_unread_count(user):
+    if not user.is_authenticated or user.role not in ("admin", "member"):
+        return 0
+    try:
+        unread = user.notifications.filter(recipient_role=user.role, read_at__isnull=True)
+        if user.role == "admin":
+            unread = unread.filter(kind__in=ADMIN_INBOX_KINDS)
+        return unread.count()
+    except DatabaseError:
+        return 0
+
+
 def navigation(request):
     return {
         **browser_urls(request),
+        "notification_unread_count": notification_unread_count(request.user),
         "viewer": request.user if request.user.is_authenticated else None,
     }

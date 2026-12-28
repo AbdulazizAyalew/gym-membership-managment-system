@@ -29,6 +29,7 @@ a { color: var(--green); text-underline-offset: .25em; }
 .brand-mark { display: grid; place-items: center; width: 35px; height: 35px; border-radius: 10px; background: var(--lime); color: #233021; }
 .brand-mark .icon { width: 19px; height: 19px; }
 .rail-label { margin: 0 11px 8px; color: #bbc3b7; font-size: .71rem; font-weight: 750; letter-spacing: .085em; text-transform: uppercase; }
+.rail-count { margin-left: auto; min-width: 1.45rem; text-align: center; border-radius: 99px; background: #e8efb5; color: #000; padding: .08rem .35rem; font-size: .76rem; font-weight: 750; }
 .rail-links { display: grid; gap: 4px; }
 .rail-link { display: flex; align-items: center; justify-content: flex-start; gap: 11px; min-height: 45px; padding: 9px 11px; border-radius: 9px; border: 0; color: #d3d9ce; background: transparent; font: inherit; font-size: .9rem; text-decoration: none; text-align: left; width: 100%; }
 .rail-link:hover { background: #303b30; color: #fff; }
@@ -139,7 +140,7 @@ fieldset label:not(:first-child) { margin-top: 10px; }
         {% else %}
           <a class="rail-link" href="{{ ui_payments }}/payments/"{% if request.resolver_match.url_name == 'payments-home' %} aria-current="page"{% elif request.resolver_match.url_name == 'payment-detail' %} aria-current="location"{% endif %}><svg class="icon" aria-hidden="true"><use href="#i-wallet"/></svg> Payments</a>
         {% endif %}
-        <a class="rail-link" href="{{ ui_accounts }}/workspace/notifications/"{% if component == 'notifications' %} aria-current="page"{% endif %}><svg class="icon" aria-hidden="true"><use href="#i-bell"/></svg> Notifications</a>
+        <a class="rail-link" href="{{ ui_accounts }}/workspace/notifications/"{% if component == 'notifications' %} aria-current="page"{% endif %}><svg class="icon" aria-hidden="true"><use href="#i-bell"/></svg> Notifications{% firstof notification_unread_count viewer.notification_unread_count as notification_count %}{% if notification_count %}<span class="rail-count" aria-label="{{ notification_count }} unread">{{ notification_count }}</span>{% endif %}</a>
         <a class="rail-link" href="{{ ui_accounts }}/workspace/issues/"{% if component == 'issues' %} aria-current="page"{% endif %}><svg class="icon" aria-hidden="true"><use href="#i-issues"/></svg> Issues</a>
       </div>
     </nav>

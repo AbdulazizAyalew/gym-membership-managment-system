@@ -122,3 +122,6 @@
 .heat-4 { background: #234027; color: #fff; }
 .heatmap-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 12px; font-size: .82rem; color: var(--muted); }
 .heatmap-swatch { display: inline-grid; place-items: center; width: 22px; height: 18px; border-radius: 4px; font-size: .68rem; }
+
+.notification-open { display: flex; width: 100%; justify-content: space-between; text-align: left; }
+.notification-open small { display: block; }

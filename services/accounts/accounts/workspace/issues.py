@@ -1,3 +1,5 @@
+from uuid import uuid4
+
 from django import forms
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -7,7 +9,7 @@ from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_http_methods, require_POST
 
-from ..models import GymIssue, IssueStatusChange, User
+from ..models import GymIssue, IssueStatusChange, Notification, User
 
 
 class IssueForm(forms.ModelForm):
@@ -87,7 +89,25 @@ def issues(request):
         if form.is_valid():
             issue = form.save(commit=False)
             issue.reporter = request.user
-            issue.save()
+            with transaction.atomic():
+                issue.save()
+                event_id = uuid4()
+                reporter = request.user.get_full_name() or request.user.email
+                admins = User.objects.filter(role=User.Role.ADMIN, is_active=True).values_list("pk", flat=True)
+                Notification.objects.bulk_create([
+                    Notification(
+                        recipient_id=admin_id,
+                        recipient_role=User.Role.ADMIN,
+                        event_id=event_id,
+                        kind="issue_submitted",
+                        title=f"New report: {issue.subject}",
+                        message=f"{reporter} submitted a report of type {issue.get_category_display()}.\n\n{issue.description}",
+                        created_at=issue.created_at,
+                        email_status=Notification.EmailStatus.CANCELLED,
+                        next_attempt_at=None,
+                    )
+                    for admin_id in admins
+                ])
             messages.success(request, "Report submitted.")
             return redirect("issues")
     records = (

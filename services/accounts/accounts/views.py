@@ -16,7 +16,7 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_POST, require_http_methods
 from django.contrib.auth.views import LoginView, LogoutView
 
-from config.ui import browser_urls
+from config.ui import notification_unread_count, browser_urls
 
 from .forms import EmailLoginForm, MemberSignupForm
 
@@ -66,7 +66,9 @@ def profile(request):
 def session_user(request):
     if not request.user.is_authenticated:
         return JsonResponse({"error": "authentication_required"}, status=401)
-    return JsonResponse({"id": str(request.user.pk), "email": request.user.email, "role": request.user.role})
+    identity = {"id": str(request.user.pk), "email": request.user.email, "role": request.user.role}
+    identity["notification_unread_count"] = notification_unread_count(request.user)
+    return JsonResponse(identity)
 
 
 def has_service_key(request):

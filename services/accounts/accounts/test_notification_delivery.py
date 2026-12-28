@@ -23,22 +23,23 @@ class NotificationDeliveryTests(TestCase):
             "application_id": str(uuid.uuid4()), "created_at": timezone.now().isoformat(),
         }
 
-    def test_submission_and_decision_reach_each_active_admin(self):
+    def test_admins_receive_only_submissions(self):
         second = User.objects.create_user("second@example.test", role="admin")
         User.objects.create_user("disabled@example.test", role="admin", is_active=False)
         submission = dict(self.event, kind="application_submitted", id=self.event["application_id"])
         record_event("registration", submission)
         record_event("approval", self.event)
-        self.assertEqual(send_pending(), 5)
+        self.assertEqual(send_pending(), 3)
         self.assertEqual(self.member.notifications.count(), 1)
         self.assertEqual(self.other.notifications.count(), 0)
         for admin in (self.admin, second):
-            self.assertEqual(admin.notifications.count(), 2)
+            self.assertEqual(admin.notifications.count(), 1)
             for notice in admin.notifications.all():
+                self.assertEqual(notice.title, "Amina Ali applied for a monthly subscription")
                 self.assertIn("Amina Ali", notice.message)
                 self.assertIn(self.event["application_id"], notice.message)
             emails = [email for email in mail.outbox if email.to == [admin.email]]
-            self.assertEqual(len(emails), 2)
+            self.assertEqual(len(emails), 1)
             for email in emails:
                 self.assertIn("Manage members:", email.body)
                 self.assertIn("/approval/", email.body)
@@ -50,11 +51,11 @@ class NotificationDeliveryTests(TestCase):
         feed.side_effect = [batch, TimeoutError(), batch, {"ok": True}]
         with self.assertRaises(TimeoutError):
             collect_events("approval")
-        self.assertEqual(send_pending(), 2)
+        self.assertEqual(send_pending(), 1)
         self.member.notifications.update(read_at=timezone.now())
         collect_events("approval")
         self.assertEqual(send_pending(), 0)
-        self.assertEqual(len(mail.outbox), 2)
+        self.assertEqual(len(mail.outbox), 1)
         self.assertIsNotNone(self.member.notifications.get().read_at)
         feed.assert_called_with("approval", "ack", id=[self.event["id"]])
 
@@ -68,15 +69,15 @@ class NotificationDeliveryTests(TestCase):
             event = dict(self.event, id=str(uuid.uuid4()), kind=kind, expires_on="2027-01-01")
             record_event("approval", event)
             self.assertIn(word, self.member.notifications.get(kind=kind).title)
-        self.assertEqual(self.admin.notifications.get().kind, "application_reject")
+        self.assertFalse(self.admin.notifications.exists())
         with patch("accounts.notification_email.feed", return_value={"eligible": True}):
-            self.assertEqual(send_pending(), 9)
+            self.assertEqual(send_pending(), 8)
         self.assertEqual(len([m for m in mail.outbox if m.to == [self.member.email]]), 8)
 
     def test_failed_email_is_independently_retryable(self):
         record_event("approval", self.event)
-        with patch("accounts.notification_email.send_mail", side_effect=[OSError(), 1]):
-            self.assertEqual(send_pending(), 1)
+        with patch("accounts.notification_email.send_mail", side_effect=OSError()):
+            self.assertEqual(send_pending(), 0)
         failed = Notification.objects.get(email_status="failed")
         self.assertIsNone(failed.emailed_at)
         self.assertEqual(send_pending(), 0)
@@ -88,7 +89,7 @@ class NotificationDeliveryTests(TestCase):
         failed.refresh_from_db()
         self.assertEqual(failed.email_attempts, 2)
         self.assertIsNotNone(failed.emailed_at)
-        self.assertEqual(Notification.objects.count(), 2)
+        self.assertEqual(Notification.objects.count(), 1)
         self.assertEqual(send_pending(retry_failed=True), 0)
 
     @patch("accounts.notification_email.feed")
@@ -102,6 +103,7 @@ class NotificationDeliveryTests(TestCase):
         self.assertEqual(len(mail.outbox), 0)
 
     def test_crashed_worker_lease_and_role_change(self):
+        record_event("registration", dict(self.event, id=self.event["application_id"], kind="application_submitted"))
         record_event("approval", self.event)
         self.member.notifications.update(email_status="sending", next_attempt_at=timezone.now() + timedelta(minutes=1))
         self.admin.role = "member"
@@ -111,3 +113,12 @@ class NotificationDeliveryTests(TestCase):
         self.member.notifications.update(next_attempt_at=timezone.now() - timedelta(seconds=1))
         self.assertEqual(send_pending(), 1)
         self.assertEqual(mail.outbox[0].to, [self.member.email])
+
+    def test_legacy_admin_decision_email_is_cancelled(self):
+        notice = self.admin.notifications.create(
+            recipient_role="admin", event_id=uuid.uuid4(), kind="application_approve",
+            title="Old approval", message="Old decision", created_at=timezone.now(),
+        )
+        self.assertEqual(send_pending(), 0)
+        notice.refresh_from_db()
+        self.assertEqual(notice.email_status, "cancelled")
