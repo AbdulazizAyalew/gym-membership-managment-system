@@ -222,9 +222,10 @@ class ReportsTests(TestCase):
     def test_usage_heatmap_timezone_boundaries_ties_and_plan_independence(self, _mock_list):
         # 2026-12-01 is Tuesday in Africa/Addis_Ababa (UTC+03:00).
         _make_checkin(self.member, datetime(2026, 11, 30, 20, 59, 59, tzinfo=dt_timezone.utc))  # Mon 23:59:59 EAT (out)
-        _make_checkin(self.member, datetime(2026, 11, 30, 21, 0, 0, tzinfo=dt_timezone.utc))    # Tue 00:00:00 EAT (in)
-        _make_checkin(self.member, datetime(2026, 12, 1, 20, 59, 59, tzinfo=dt_timezone.utc))   # Tue 23:59:59 EAT (in)
-        _make_checkin(self.member, datetime(2026, 12, 1, 21, 0, 0, tzinfo=dt_timezone.utc))     # Wed 00:00:00 EAT (out)
+        _make_checkin(self.member, datetime(2026, 12, 1, 3, 0, 0, tzinfo=dt_timezone.utc))      # Tue 06:00:00 EAT (in)
+        _make_checkin(self.member, datetime(2026, 12, 1, 16, 59, 59, tzinfo=dt_timezone.utc))   # Tue 19:59:59 EAT (in)
+        _make_checkin(self.member, datetime(2026, 12, 1, 17, 0, 0, tzinfo=dt_timezone.utc))     # Tue 20:00:00 EAT (closed)
+        _make_checkin(self.member, datetime(2026, 12, 2, 3, 0, 0, tzinfo=dt_timezone.utc))      # Wed 06:00:00 EAT (out of date range)
 
         self.client.force_login(self.admin)
         response = self.client.get(self.reports_url, {
@@ -233,26 +234,27 @@ class ReportsTests(TestCase):
         self.assertEqual(response.status_code, 200)
         usage = response.context["usage"]
         self.assertEqual(usage["total_visits"], 2)
+        self.assertEqual(usage["hours"], [f"{hour:02d}" for hour in range(6, 20)])
         tuesday = usage["rows"][1]
         self.assertEqual(tuesday["label"], "Tue")
         self.assertEqual(tuesday["total"], 2)
         self.assertEqual(tuesday["cells"][0]["count"], 1)
-        self.assertEqual(tuesday["cells"][0]["level"], 4)
-        self.assertEqual(tuesday["cells"][23]["count"], 1)
-        self.assertEqual(tuesday["cells"][23]["level"], 4)
+        self.assertEqual(tuesday["cells"][0]["level"], 1)
+        self.assertEqual(tuesday["cells"][-1]["count"], 1)
+        self.assertEqual(tuesday["cells"][-1]["level"], 1)
         self.assertEqual(usage["rows"][0]["total"], 0)
         self.assertEqual(usage["rows"][2]["total"], 0)
-        # Tied hours ordered chronologically: 00:00-00:59 then 23:00-23:59.
-        self.assertEqual([h["label"] for h in usage["busiest_hours"]], ["00:00-00:59", "23:00-23:59"])
+        # Tied hours ordered chronologically: 06:00-06:59 then 19:00-19:59.
+        self.assertEqual([h["label"] for h in usage["busiest_hours"]], ["06:00-06:59", "19:00-19:59"])
         self.assertContains(response, "plan and membership status apply only to the membership report")
 
-        # Add a second Wed 00:00 visit (2026-12-01 21:00 was already on Wed) and widen to 2026-12-02.
-        _make_checkin(self.member, datetime(2026, 12, 1, 21, 10, 0, tzinfo=dt_timezone.utc))
+        # Add a second Wed 06:00 visit and widen to 2026-12-02.
+        _make_checkin(self.member, datetime(2026, 12, 2, 3, 10, 0, tzinfo=dt_timezone.utc))
         wider = self.client.get(self.reports_url, {"start": "2026-12-01", "end": "2026-12-02"})
         wider_usage = wider.context["usage"]
         self.assertEqual(wider_usage["total_visits"], 4)
-        self.assertEqual(wider_usage["rows"][1]["cells"][0]["level"], 2)  # 1/2 -> 0.50 -> level 2
-        self.assertEqual(wider_usage["rows"][2]["cells"][0]["level"], 4)  # 2/2 -> 1.00 -> level 4
+        self.assertEqual(wider_usage["rows"][1]["cells"][0]["level"], 1)
+        self.assertEqual(wider_usage["rows"][2]["cells"][0]["level"], 2)
         # Tie between Tue (2) and Wed (2) ordered Mon -> Sun.
         self.assertEqual([d["label"] for d in wider_usage["busiest_weekdays"]], ["Tuesday", "Wednesday"])
 

@@ -81,16 +81,15 @@
   {% endif %}
 </section>
 
-<section class="workspace-panel" aria-labelledby="usage-heatmap">
+<section class="workspace-panel usage-panel" aria-labelledby="usage-heatmap">
   <div class="workspace-panel-heading">
     <h2 id="usage-heatmap">Gym usage heat map</h2>
     {% if usage %}
-      <span class="muted">{{ usage.total_visits }} accepted visit{{ usage.total_visits|pluralize }}</span>
+      <span class="usage-timezone">Open 06:00–20:00 EAT</span>
     {% endif %}
   </div>
   <p class="report-note">
-    Uses accepted attendance check-ins aggregated in <strong>Africa/Addis_Ababa</strong>.
-    Only the <strong>From</strong> / <strong>To</strong> date range above applies here (inclusive); plan and membership status apply only to the membership report.
+    Visits by hour for the selected date range; plan and membership status apply only to the membership report.
   </p>
 
   {% if not filters_valid %}
@@ -103,41 +102,18 @@
       <p>Accepted check-in records could not be read right now. Try again shortly.</p>
     </div>
   {% else %}
-    <div class="report-summary workspace-results">
-      <span><strong>Date range:</strong> {{ criteria_summary.date_range }}</span>
-      <span>
-        <strong>Busiest weekday{{ usage.busiest_weekdays|pluralize }}:</strong>
-        {% if usage.busiest_weekdays %}
-          {% for day in usage.busiest_weekdays %}{% if not forloop.first %}, {% endif %}{{ day.label }}{% endfor %}
-          ({{ usage.busiest_weekday_count }})
-        {% else %}
-          None
-        {% endif %}
-      </span>
-      <span>
-        <strong>Busiest hour{{ usage.busiest_hours|pluralize }}:</strong>
-        {% if usage.busiest_hours %}
-          {% for slot in usage.busiest_hours %}{% if not forloop.first %}, {% endif %}{{ slot.label }}{% endfor %}
-          ({{ usage.busiest_hour_count }})
-        {% else %}
-          None
-        {% endif %}
-      </span>
-    </div>
-
     {% if usage.total_visits == 0 %}
       <p class="muted report-empty-hint">No accepted check-ins fall in this date range.</p>
     {% endif %}
 
-    <div class="heatmap-scroll">
+    <div class="heatmap-scroll" tabindex="0" role="region" aria-label="Gym usage by weekday and hour">
       <table class="heatmap-table" aria-label="Accepted attendance check-ins by weekday and hour in Africa/Addis_Ababa">
         <thead>
           <tr>
-            <th scope="col" class="heatmap-corner">Day \ Hour</th>
+            <th scope="col" class="heatmap-corner">Weekday</th>
             {% for hour_label in usage.hours %}
-              <th scope="col" title="{{ hour_label }}:00–{{ hour_label }}:59 EAT">{{ hour_label }}</th>
+              <th scope="col" title="{{ hour_label }}:00–{{ hour_label }}:59 EAT">{{ hour_label }}:00</th>
             {% endfor %}
-            <th scope="col" class="heatmap-total-head">Total</th>
           </tr>
         </thead>
         <tbody>
@@ -145,32 +121,21 @@
             <tr>
               <th scope="row" class="heatmap-day" title="{{ day.full_label }}">{{ day.label }}</th>
               {% for cell in day.cells %}
-                <td class="heatmap-cell heat-{{ cell.level }}" title="{{ cell.title }}" aria-label="{{ cell.title }}">{{ cell.count }}</td>
+                <td class="heatmap-cell heat-{{ cell.level }}" title="{{ cell.title }}" aria-label="{{ cell.title }}"><span>{{ cell.count }}</span></td>
               {% endfor %}
-              <td class="heatmap-total">{{ day.total }}</td>
             </tr>
           {% endfor %}
         </tbody>
-        <tfoot>
-          <tr>
-            <th scope="row" class="heatmap-day">Total</th>
-            {% for slot in usage.hour_totals %}
-              <td class="heatmap-total" title="{{ slot.label }}: {{ slot.count }} visit{{ slot.count|pluralize }}">{{ slot.count }}</td>
-            {% endfor %}
-            <td class="heatmap-total">{{ usage.total_visits }}</td>
-          </tr>
-        </tfoot>
       </table>
     </div>
 
-    <div class="heatmap-legend" aria-hidden="true">
-      <span>Less busy</span>
+    <div class="heatmap-legend">
+      <span>Visits per slot</span>
       <span class="heatmap-swatch heat-0">0</span>
-      <span class="heatmap-swatch heat-1"></span>
-      <span class="heatmap-swatch heat-2"></span>
-      <span class="heatmap-swatch heat-3"></span>
-      <span class="heatmap-swatch heat-4"></span>
-      <span>Busiest{% if usage.max_cell %} ({{ usage.max_cell }} max){% endif %}</span>
+      <span class="heatmap-swatch heat-1">1</span>
+      <span class="heatmap-swatch heat-2">2–4</span>
+      <span class="heatmap-swatch heat-3">5–9</span>
+      <span class="heatmap-swatch heat-4">10+</span>
     </div>
   {% endif %}
 </section>
