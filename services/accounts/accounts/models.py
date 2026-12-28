@@ -88,7 +88,12 @@ class CheckIn(models.Model):
         )]
 
 
-ADMIN_INBOX_KINDS = ("application_submitted", "issue_submitted")
+ADMIN_APPLICATION_EVENTS = {
+    "application_submitted": "submitted",
+    "application_approve": "approved",
+    "application_reject": "rejected",
+}
+ADMIN_INBOX_KINDS = (*ADMIN_APPLICATION_EVENTS, "issue_submitted")
 
 
 class Notification(models.Model):

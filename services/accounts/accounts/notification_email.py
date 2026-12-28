@@ -7,7 +7,7 @@ from django.core.mail import send_mail
 from django.db.models import F, Q
 from django.utils import timezone
 
-from .models import Notification, User
+from .models import ADMIN_APPLICATION_EVENTS, Notification, User
 from .notification_events import SCHEDULED, feed
 
 
@@ -19,7 +19,7 @@ def deliver(notice):
     user = notice.recipient
     if not user.is_active or user.role != notice.recipient_role:
         return Status.CANCELLED
-    if user.role == User.Role.ADMIN and notice.kind != "application_submitted":
+    if user.role == User.Role.ADMIN and notice.kind not in ADMIN_APPLICATION_EVENTS:
         return Status.CANCELLED
     if notice.kind in SCHEDULED:
         eligible = feed("approval", "eligible", id=notice.event_id)["eligible"]
