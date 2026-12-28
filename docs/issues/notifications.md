@@ -10,7 +10,7 @@ that key yourself. Use a separate, randomly generated value.
 
 1. Create an admin with `./dev admin`. Sign in as a member in a separate browser profile and submit an application.
 2. Open **Notifications** as the admin. The message includes the applicant name, plan, application ID and **Manage members** link. Approve or reject the application there.
-3. Refresh **Notifications** in both profiles after the next worker cycle. Each active admin gets an inbox entry and email for the submission only. The member gets the decision and later membership updates for activation, renewal, suspension, exit or expiry.
+3. Refresh **Notifications** in both profiles after the next worker cycle. Each active admin gets an inbox entry and email for the submission and a separate alert in both channels for approval or rejection. Both admin messages identify the applicant, plan and application ID and link to **Manage members**. The member gets the decision and later membership updates for activation, renewal, suspension, exit or expiry. Issue reports remain in-app only.
 4. Try **Mark as read** and **Mark all as read**. Each action affects only that account and role, including when marking all across pages.
 5. Open [Mailpit](http://localhost:8025/) to inspect the corresponding test emails. Mailpit is a shared local test mailbox. Anyone with access to it can see all captured messages. Use test data.
 
