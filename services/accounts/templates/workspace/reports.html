@@ -4,6 +4,7 @@
 <section class="workspace-panel" aria-labelledby="membership-report">
   <div class="workspace-panel-heading">
     <h2 id="membership-report">Membership report</h2>
+    <a class="button secondary" href="{% url 'fee-report' %}">View fee report</a>
     {% if filters_valid and not memberships_unavailable %}
       <a class="button secondary" href="{% url 'reports-export-pdf' %}{% if export_query %}?{{ export_query }}{% endif %}">Export PDF</a>
     {% else %}

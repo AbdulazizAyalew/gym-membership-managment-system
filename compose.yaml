@@ -4,6 +4,7 @@ x-workspace-environment: &workspace-environment
   DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1,accounts,attendance,reports,issues
   SESSION_COOKIE_AGE: ${SESSION_COOKIE_AGE:-43200}
   APPROVAL_URL: http://approval:8000
+  PAYMENTS_URL: http://payments:8000
   DATABASE_HOST: accounts-db
   DATABASE_NAME: accounts
   DATABASE_USER: accounts

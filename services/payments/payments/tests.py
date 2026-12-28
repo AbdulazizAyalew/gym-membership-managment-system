@@ -213,3 +213,25 @@ class PaymentTests(TestCase):
         from .adapters import ChapaV2TestAdapter
         with self.assertRaises(ProviderUnavailable):
             ChapaV2TestAdapter()
+
+
+    @patch("payments.views.current_identity")
+    def test_fee_summary_counts_only_verified_amounts_for_admin(self, identity):
+        from django.utils import timezone
+
+        order = self.order()
+        url = "/payments/api/v1/reports/fees/"
+        identity.return_value = self.user
+        self.assertEqual(self.client.get(url).status_code, 403)
+        identity.return_value = {**self.user, "role": "admin"}
+        self.assertEqual(self.client.get(url).json(), {"fees": []})
+
+        Payment.objects.filter(pk=order.pk).update(status="verified", verified_at=timezone.now())
+        today = timezone.localdate().isoformat()
+        rows = self.client.get(url, {"start": today, "end": today, "plan": "monthly"}).json()["fees"]
+        self.assertEqual(rows, [{
+            "plan": "monthly", "purpose": "initial", "provider": "mock",
+            "currency": "ETB", "count": 1, "total": "500.00",
+        }])
+        self.assertEqual(self.client.get(url, {"plan": "yearly"}).json(), {"fees": []})
+        self.assertEqual(self.client.get(url, {"start": "bad-date"}).status_code, 400)

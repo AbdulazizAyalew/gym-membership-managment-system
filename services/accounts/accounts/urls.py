@@ -2,7 +2,7 @@ from django.urls import path
 from django.views.generic import RedirectView
 
 from . import views
-from .workspace import attendance, issues, notifications, reports
+from .workspace import attendance, fee_reports, issues, notifications, reports
 
 urlpatterns = [
     path("workspace/notifications/", notifications.notifications, name="notifications"),
@@ -13,6 +13,8 @@ urlpatterns = [
     path("workspace/attendance/checkout/<int:visit_id>/", attendance.check_out, name="attendance-checkout"),
     path("workspace/attendance/visits/<int:visit_id>/checkout/", attendance.admin_check_out, name="attendance-admin-checkout"),
     path("workspace/attendance/occupancy/", attendance.occupancy, name="attendance-occupancy"),
+    path("workspace/reports/fees/", fee_reports.fees, name="fee-report"),
+    path("workspace/reports/fees/export.pdf", fee_reports.fees, {"export": True}, name="fee-report-export"),
     path("workspace/reports/", reports.reports, name="reports"),
     path("workspace/reports/export.pdf", reports.export_pdf, name="reports-export-pdf"),
     path("workspace/issues/", issues.issues, name="issues"),

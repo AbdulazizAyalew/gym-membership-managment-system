@@ -11,6 +11,106 @@
     }
   ],
   "paths": {
+    "/payments/api/v1/reports/fees/": {
+      "get": {
+        "summary": "Admin summary of verified fees by plan, purpose, provider and currency",
+        "description": "Date filters are inclusive verification dates in Africa/Addis_Ababa. Totals are the stored order amount, excluding provider fees.",
+        "parameters": [
+          {
+            "name": "start",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "end",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "plan",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "monthly",
+                "quarterly",
+                "yearly"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Fee groups without member identifiers",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "fees"
+                  ],
+                  "properties": {
+                    "fees": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "plan",
+                          "purpose",
+                          "provider",
+                          "currency",
+                          "total",
+                          "count"
+                        ],
+                        "properties": {
+                          "plan": {
+                            "type": "string"
+                          },
+                          "purpose": {
+                            "type": "string"
+                          },
+                          "provider": {
+                            "type": "string"
+                          },
+                          "currency": {
+                            "type": "string"
+                          },
+                          "total": {
+                            "type": "string"
+                          },
+                          "count": {
+                            "type": "integer",
+                            "minimum": 1
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid filters"
+          },
+          "401": {
+            "description": "Session required"
+          },
+          "403": {
+            "description": "Administrator required"
+          },
+          "503": {
+            "description": "Accounts unavailable"
+          }
+        }
+      }
+    },
     "/payments/": {
       "get": {
         "summary": "Member fee list and own payment history",
