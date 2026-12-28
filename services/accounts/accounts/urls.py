@@ -7,9 +7,10 @@ from .workspace import attendance, issues, notifications, reports
 urlpatterns = [
     path("workspace/notifications/", notifications.notifications, name="notifications"),
     path("workspace/notifications/read-all/", notifications.mark_read, name="notifications-read-all"),
+    path("workspace/notifications/<int:pk>/", notifications.notification_detail, name="notification-detail"),
     path("workspace/notifications/<int:pk>/read/", notifications.mark_read, name="notification-read"),
     path("workspace/attendance/", attendance.attendance, name="attendance"),
-    path("workspace/attendance/checkout/", attendance.check_out, name="attendance-checkout"),
+    path("workspace/attendance/checkout/<int:visit_id>/", attendance.check_out, name="attendance-checkout"),
     path("workspace/attendance/visits/<int:visit_id>/checkout/", attendance.admin_check_out, name="attendance-admin-checkout"),
     path("workspace/attendance/occupancy/", attendance.occupancy, name="attendance-occupancy"),
     path("workspace/reports/", reports.reports, name="reports"),

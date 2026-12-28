@@ -19,6 +19,8 @@ def deliver(notice):
     user = notice.recipient
     if not user.is_active or user.role != notice.recipient_role:
         return Status.CANCELLED
+    if user.role == User.Role.ADMIN and notice.kind != "application_submitted":
+        return Status.CANCELLED
     if notice.kind in SCHEDULED:
         eligible = feed("approval", "eligible", id=notice.event_id)["eligible"]
         if eligible is False:

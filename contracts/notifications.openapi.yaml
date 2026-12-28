@@ -1,0 +1,145 @@
+openapi: 3.0.3
+info:
+  title: Gym notification event feeds
+  version: 1.0.0
+  description: REST polling and acknowledgement interfaces required by the Notifications worker.
+security:
+  - serviceKey: []
+paths:
+  /registration/internal/v1/notifications/:
+    servers:
+      - url: http://registration:8000
+    post:
+      operationId: registrationNotificationFeed
+      summary: Poll or acknowledge application submissions
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              oneOf:
+                - $ref: '#/components/schemas/Poll'
+                - $ref: '#/components/schemas/Acknowledge'
+            encoding:
+              id: {style: form, explode: true}
+      responses:
+        '200':
+          description: Poll returns pending submissions; ack returns ok.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/RegistrationBatch'
+                  - $ref: '#/components/schemas/Acknowledged'
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /approval/internal/v1/notifications/:
+    servers:
+      - url: http://approval:8000
+    post:
+      operationId: approvalNotificationFeed
+      summary: Poll or acknowledge membership events, or check eligibility
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              oneOf:
+                - $ref: '#/components/schemas/Poll'
+                - $ref: '#/components/schemas/Acknowledge'
+                - $ref: '#/components/schemas/CheckEligibility'
+            encoding:
+              id: {style: form, explode: true}
+      responses:
+        '200':
+          description: Returns a batch, an acknowledgement, or the current eligibility.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ApprovalBatch'
+                  - $ref: '#/components/schemas/Acknowledged'
+                  - $ref: '#/components/schemas/Eligibility'
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {description: The event or membership was not found during an eligibility check.}
+components:
+  securitySchemes:
+    serviceKey: {type: apiKey, in: header, name: X-Service-Key}
+  responses:
+    BadRequest: {description: Unsupported action or malformed acknowledgement ID.}
+    Forbidden: {description: Missing or invalid notification service key.}
+  schemas:
+    Poll:
+      type: object
+      required: [action]
+      properties:
+        action: {type: string, enum: [poll]}
+    Acknowledge:
+      type: object
+      required: [action, id]
+      properties:
+        action: {type: string, enum: [ack]}
+        id:
+          type: array
+          items: {type: string, format: uuid}
+    CheckEligibility:
+      type: object
+      required: [action, id]
+      properties:
+        action: {type: string, enum: [eligible]}
+        id: {type: string, format: uuid}
+    Acknowledged:
+      type: object
+      required: [ok]
+      properties:
+        ok: {type: boolean, enum: [true]}
+    Eligibility:
+      type: object
+      required: [eligible]
+      properties:
+        eligible: {type: boolean}
+    BaseEvent:
+      type: object
+      required: [id, kind, created_at, account_id, application_id, full_name, plan]
+      properties:
+        id: {type: string, format: uuid}
+        kind: {type: string}
+        created_at: {type: string, format: date-time}
+        account_id: {type: string, format: uuid}
+        application_id: {type: string, format: uuid}
+        full_name: {type: string}
+        plan: {type: string, enum: [monthly, quarterly, yearly]}
+    RegistrationEvent:
+      allOf:
+        - $ref: '#/components/schemas/BaseEvent'
+        - type: object
+          properties:
+            kind: {type: string, enum: [application_submitted]}
+    ApprovalEvent:
+      allOf:
+        - $ref: '#/components/schemas/BaseEvent'
+        - type: object
+          required: [membership_id, expires_on]
+          properties:
+            kind:
+              type: string
+              enum: [application_approve, application_reject, membership_initial, membership_renewal, membership_suspend, membership_exit, membership_expired, reminder_7, reminder_1]
+            membership_id: {type: string, format: uuid}
+            expires_on: {type: string, format: date, nullable: true}
+    RegistrationBatch:
+      type: object
+      required: [events]
+      properties:
+        events:
+          type: array
+          maxItems: 100
+          items: {$ref: '#/components/schemas/RegistrationEvent'}
+    ApprovalBatch:
+      type: object
+      required: [events]
+      properties:
+        events:
+          type: array
+          maxItems: 100
+          items: {$ref: '#/components/schemas/ApprovalEvent'}

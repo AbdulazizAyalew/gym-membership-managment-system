@@ -21,7 +21,7 @@ compose() {
 
 component() {
     case "$1" in
-        accounts|registration|approval|payments|notifications) ;;
+        accounts|registration|approval|payments|notifications|attendance|reports|issues) ;;
         *) printf 'Unknown component: %s\n' "$1" >&2; usage >&2; exit 2 ;;
     esac
 }
@@ -68,7 +68,10 @@ case "$command" in
         build_flag=
         if [ "${1:-}" = "--build" ]; then build_flag=--build; shift; fi
         if [ "$#" -gt 1 ]; then usage >&2; exit 2; fi
-        if [ "$#" -eq 1 ]; then component "$1"; fi
+        if [ "$#" -eq 1 ]; then
+            component "$1"
+            set -- "$1" gateway
+        fi
         if [ -n "$build_flag" ]; then
             compose up --build --wait "$@"
         else
@@ -89,7 +92,7 @@ case "$command" in
         service=$1
         component "$service"
         shift
-        compose run --build --rm --no-deps -e DATABASE_ENGINE=sqlite "$service" python manage.py test "$@"
+        compose run --build --rm --no-deps -e DATABASE_ENGINE=sqlite -e FITPASS_COMPONENT=all "$service" python manage.py test "$@"
         ;;
     logs)
         compose logs --follow "$@"

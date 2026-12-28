@@ -17,11 +17,6 @@ from .models import Notification, User
 
 
 logger = logging.getLogger(__name__)
-APPLICATIONS = {
-    "application_submitted": "submitted",
-    "application_approve": "approved",
-    "application_reject": "rejected",
-}
 SCHEDULED = {"reminder_7", "reminder_1", "membership_expired"}
 
 
@@ -89,14 +84,19 @@ def record_event(source, event):
         member = User.objects.filter(pk=UUID(event["account_id"]), role=User.Role.MEMBER).first()
         if member:
             notify(member, title, message)
-    if kind in APPLICATIONS:
-        status = APPLICATIONS[kind]
+    else:
         message = (
             f"{event['full_name']} · {event['plan'].title()} plan. "
-            f"Application {UUID(event['application_id'])} was {status}."
+            f"Application {UUID(event['application_id'])} was submitted."
         )
         for admin in User.objects.filter(role=User.Role.ADMIN, is_active=True):
-            notify(admin, f"Application {status}", message)
+            plan = event["plan"]
+            article = "an" if plan[:1].lower() in "aeiou" else "a"
+            suffix = f" applied for {article} {plan} subscription"
+            name = event["full_name"]
+            limit = Notification._meta.get_field("title").max_length - len(suffix)
+            title_name = name if len(name) <= limit else name[:limit - 1].rstrip() + "…"
+            notify(admin, title_name + suffix, message)
 
 
 def collect_events(source):

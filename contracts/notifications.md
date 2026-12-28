@@ -1,5 +1,7 @@
 # Notification events
 
+See [the OpenAPI contract](notifications.openapi.yaml) for the HTTP request and response schemas.
+
 The Accounts worker sends form-encoded POST requests to
 `/registration/internal/v1/notifications/` and `/approval/internal/v1/notifications/`.
 Both require `X-Service-Key` matching `NOTIFICATIONS_SERVICE_KEY`. Missing configuration

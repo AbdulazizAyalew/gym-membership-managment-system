@@ -5,13 +5,13 @@ from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db import DatabaseError
 from django.http import Http404
-from django.shortcuts import redirect, render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
-from django.views.decorators.http import require_GET, require_POST
+from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
-from ..models import User
+from ..models import ADMIN_INBOX_KINDS, User
 
 
 logger = logging.getLogger(__name__)
@@ -20,7 +20,10 @@ logger = logging.getLogger(__name__)
 def inbox(user):
     if user.role not in (User.Role.MEMBER, User.Role.ADMIN):
         raise PermissionDenied
-    return user.notifications.filter(recipient_role=user.role)
+    items = user.notifications.filter(recipient_role=user.role)
+    if user.role == User.Role.ADMIN:
+        items = items.filter(kind__in=ADMIN_INBOX_KINDS)
+    return items
 
 
 def render_inbox(request, **context):
@@ -63,3 +66,22 @@ def mark_read(request, pk=None):
     if page.isdecimal() and len(page) <= 9:
         return redirect(reverse("notifications", query={"page": page}))
     return redirect("notifications")
+
+
+@login_required
+@never_cache
+@require_http_methods(["GET", "POST"])
+def notification_detail(request, pk):
+    try:
+        item = inbox(request.user).filter(pk=pk)
+        notice = get_object_or_404(item)
+        if request.method == "POST":
+            item.filter(read_at=None).update(read_at=timezone.now())
+            return redirect("notification-detail", pk=pk)
+        return render(request, "workspace/notification_detail.html", {
+            "component": "notifications", "page_title": "Notification", "notice": notice,
+            "is_admin": request.user.role == User.Role.ADMIN,
+        })
+    except DatabaseError:
+        logger.exception("Could not open notification")
+        return render_inbox(request, unavailable=True)

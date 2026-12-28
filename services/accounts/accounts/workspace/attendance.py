@@ -75,18 +75,18 @@ def attendance(request):
 
 @login_required
 @require_POST
-def check_out(request):
+def check_out(request, visit_id):
     if request.user.role != User.Role.MEMBER:
         raise PermissionDenied
     # One conditional update, so a repeated submit cannot overwrite the first checkout time.
     # Membership isn't checked: a member whose plan has just expired must still be able to leave.
     closed = CheckIn.objects.filter(
-        member=request.user, checked_out_at__isnull=True,
+        pk=visit_id, member=request.user, checked_out_at__isnull=True,
     ).update(checked_out_at=timezone.now())
     if closed:
         messages.success(request, "You’re checked out. See you next time.")
     else:
-        messages.info(request, "You’re not checked in, so there is no visit to close.")
+        messages.info(request, "That visit is no longer available for checkout.")
     return redirect("attendance")
 
 

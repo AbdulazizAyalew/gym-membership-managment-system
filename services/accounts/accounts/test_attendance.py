@@ -16,8 +16,10 @@ from .models import CheckIn, User
 @patch("accounts.workspace.attendance.membership_data")
 class AttendanceTests(TestCase):
     url = reverse_lazy("attendance")
-    checkout_url = reverse_lazy("attendance-checkout")
     occupancy_url = reverse_lazy("attendance-occupancy")
+
+    def checkout_url(self, visit):
+        return reverse("attendance-checkout", args=[visit.pk])
 
     @classmethod
     def setUpTestData(cls):
@@ -41,7 +43,7 @@ class AttendanceTests(TestCase):
     def test_member_can_return_after_checkout(self, membership_data):
         self.scan(membership_data, self.member)
         self.client.force_login(self.member)
-        self.client.post(self.checkout_url)
+        self.client.post(self.checkout_url(CheckIn.objects.get(member=self.member)))
         self.scan(membership_data, self.member)
         self.assertEqual(CheckIn.objects.filter(member=self.member).count(), 2)
         self.assertEqual(CheckIn.objects.filter(checked_out_at=None).count(), 1)
@@ -61,13 +63,14 @@ class AttendanceTests(TestCase):
         mine = CheckIn.objects.create(member=self.member)
         theirs = CheckIn.objects.create(member=self.other)
         self.client.force_login(self.member)
+        checkout = self.checkout_url(mine)
         page = self.client.get(self.url)
         self.assertContains(page, '<span class="badge active">Checked in</span>', html=True)
-        self.assertContains(page, self.checkout_url)
+        self.assertContains(page, checkout)
 
-        page = self.client.post(self.checkout_url, follow=True)
+        page = self.client.post(checkout, follow=True)
         self.assertContains(page, "checked out")
-        self.assertNotContains(page, self.checkout_url)
+        self.assertNotContains(page, checkout)
         self.assertNotContains(page, '<span class="badge active">Checked in</span>', html=True)
         mine.refresh_from_db()
         theirs.refresh_from_db()
@@ -75,19 +78,26 @@ class AttendanceTests(TestCase):
         self.assertIsNone(theirs.checked_out_at)
 
         first_time = mine.checked_out_at
-        self.assertContains(self.client.post(self.checkout_url, follow=True), "not checked in")
+        newer = CheckIn.objects.create(member=self.member)
+        self.assertRedirects(self.client.post(self.checkout_url(theirs)), self.url)
+        self.assertContains(self.client.post(checkout, follow=True), "no longer available for checkout")
         mine.refresh_from_db()
         self.assertEqual(mine.checked_out_at, first_time)
+        newer.refresh_from_db()
+        theirs.refresh_from_db()
+        self.assertIsNone(newer.checked_out_at)
+        self.assertIsNone(theirs.checked_out_at)
 
     def test_checkout_access(self, membership_data):
-        self.assertEqual(self.client.post(self.checkout_url).status_code, 302)
+        checkout = self.checkout_url(CheckIn.objects.create(member=self.member))
+        self.assertEqual(self.client.post(checkout).status_code, 302)
         self.client.force_login(self.admin)
-        self.assertEqual(self.client.post(self.checkout_url).status_code, 403)
+        self.assertEqual(self.client.post(checkout).status_code, 403)
         self.client.force_login(self.member)
-        self.assertEqual(self.client.get(self.checkout_url).status_code, 405)
+        self.assertEqual(self.client.get(checkout).status_code, 405)
         strict = Client(enforce_csrf_checks=True)
         strict.force_login(self.member)
-        self.assertEqual(strict.post(self.checkout_url).status_code, 403)
+        self.assertEqual(strict.post(checkout).status_code, 403)
 
     def test_admin_can_check_out_a_member_after_a_repeat_scan(self, membership_data):
         self.assertNotContains(self.scan(membership_data, self.member), "has an open visit")
@@ -134,7 +144,7 @@ class AttendanceTests(TestCase):
         CheckIn.objects.create(member=self.other)
         self.client.force_login(self.member)
         self.assertEqual(self.client.get(self.occupancy_url).json(), {"occupancy": 2})
-        self.client.post(self.checkout_url)
+        self.client.post(self.checkout_url(CheckIn.objects.get(member=self.member)))
         self.assertEqual(self.client.get(self.occupancy_url).json(), {"occupancy": 1})
 
     def test_database_rejects_a_second_open_visit(self, membership_data):

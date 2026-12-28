@@ -16,11 +16,6 @@ x-django-environment: &django-environment
 
 services:
   notifications:
-    build:
-      <<: *django-build
-      args:
-        <<: *django-build-args
-        COMPONENT: accounts
     volumes:
       - ./services/accounts:/app:ro
 
@@ -28,6 +23,7 @@ services:
     <<: *django-dev
     build:
       <<: *django-build
+      target: accounts-dev
       args:
         <<: *django-build-args
         COMPONENT: accounts
@@ -35,6 +31,37 @@ services:
     volumes:
       - ./services/accounts:/app:ro
       - ./ui:/shared-ui:ro
+
+  attendance: &workspace-dev
+    command: python manage.py runserver 0.0.0.0:8000
+    build:
+      <<: *django-build
+      target: attendance-dev
+      args:
+        <<: *django-build-args
+        COMPONENT: accounts
+    environment: *django-environment
+    volumes:
+      - ./services/accounts:/app:ro
+      - ./ui:/shared-ui:ro
+
+  reports:
+    <<: *workspace-dev
+    build:
+      <<: *django-build
+      target: reports-dev
+      args:
+        <<: *django-build-args
+        COMPONENT: accounts
+
+  issues:
+    <<: *workspace-dev
+    build:
+      <<: *django-build
+      target: issues-dev
+      args:
+        <<: *django-build-args
+        COMPONENT: accounts
 
   registration:
     <<: *django-dev

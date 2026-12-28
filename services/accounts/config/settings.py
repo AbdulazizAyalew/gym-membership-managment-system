@@ -16,7 +16,12 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "accounts",
 ]
+FITPASS_COMPONENT = os.getenv("FITPASS_COMPONENT", "all")
+if FITPASS_COMPONENT not in {"all", "accounts", "attendance", "reports", "issues"}:
+    raise ValueError("Invalid FITPASS_COMPONENT")
+
 MIDDLEWARE = [
+    "config.component.ComponentBoundaryMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
@@ -44,7 +49,7 @@ AUTH_USER_MODEL = "accounts.User"
 LOGIN_URL = "/login/"
 
 if os.getenv("DATABASE_ENGINE") == "sqlite":
-    DATABASES = {"default": {"ENGINE": "django.db.backends.sqlite3", "NAME": BASE_DIR / "local.sqlite3"}}
+    DATABASES = {"default": {"ENGINE": "django.db.backends.sqlite3", "NAME": os.getenv("DATABASE_SQLITE_PATH") or BASE_DIR / "local.sqlite3"}}
 else:
     DATABASES = {"default": {
         "ENGINE": "django.db.backends.postgresql",

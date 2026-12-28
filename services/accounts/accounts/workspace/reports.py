@@ -19,7 +19,7 @@ from .report_pdf import DATE_FILTER_RULE, EXPIRED_STATUS_RULE, render_membership
 GYM_TZ = ZoneInfo("Africa/Addis_Ababa")
 WEEKDAY_SHORT = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
 WEEKDAY_FULL = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
-HOURS = tuple(range(24))
+HOURS = tuple(range(6, 20))  # 06:00 inclusive, 20:00 exclusive in gym local time.
 
 PLAN_CHOICES = (
     ("", "All plans"),
@@ -159,15 +159,14 @@ def _export_query(criteria):
     return urlencode(params)
 
 
-def _heat_level(count, max_count):
-    if count <= 0 or max_count <= 0:
+def _heat_level(count):
+    if count <= 0:
         return 0
-    ratio = count / max_count
-    if ratio <= 0.25:
+    if count == 1:
         return 1
-    if ratio <= 0.50:
+    if count < 5:
         return 2
-    if ratio <= 0.75:
+    if count < 10:
         return 3
     return 4
 
@@ -192,10 +191,11 @@ def build_usage_heatmap(start=None, end=None, tz=GYM_TZ):
             local_dt = timezone.make_aware(checked_in_at, dt_timezone.utc).astimezone(tz)
         else:
             local_dt = checked_in_at.astimezone(tz)
+        if local_dt.hour not in HOURS:
+            continue
         matrix[local_dt.weekday()][local_dt.hour] += 1
         total_visits += 1
 
-    max_cell = max((count for row in matrix for count in row), default=0)
     weekday_rows = []
     weekday_totals = []
     for day_idx in range(7):
@@ -206,10 +206,10 @@ def build_usage_heatmap(start=None, end=None, tz=GYM_TZ):
             {
                 "hour": hour,
                 "count": count,
-                "level": _heat_level(count, max_cell),
+                "level": _heat_level(count),
                 "title": f"{WEEKDAY_FULL[day_idx]} {hour:02d}:00-{hour:02d}:59: {count} {_visit_word(count)}",
             }
-            for hour, count in enumerate(day_counts)
+            for hour, count in zip(HOURS, day_counts[HOURS[0]:HOURS[-1] + 1])
         ]
         weekday_rows.append({
             "label": WEEKDAY_SHORT[day_idx],
@@ -241,7 +241,6 @@ def build_usage_heatmap(start=None, end=None, tz=GYM_TZ):
         "rows": weekday_rows,
         "hour_totals": hour_totals,
         "total_visits": total_visits,
-        "max_cell": max_cell,
         "busiest_weekdays": busiest_weekdays,
         "busiest_hours": busiest_hours,
         "busiest_weekday_count": max_weekday,

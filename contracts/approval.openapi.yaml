@@ -2,6 +2,28 @@ openapi: 3.0.3
 info: {title: Approval component, version: 0.1.0}
 security: [{session: []}]
 paths:
+  /approval/api/v1/check-in/:
+    get:
+      summary: Verify that a scanned QR belongs to an active, unexpired member
+      parameters:
+        - in: header
+          name: X-Membership-Code
+          required: true
+          schema: {type: string, format: uuid}
+      responses:
+        '200':
+          description: The member is eligible to check in.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [account_id]
+                properties:
+                  account_id: {type: string, format: uuid}
+        '401': {description: No valid session}
+        '403': {description: Gym administrator required}
+        '404': {description: Unknown code or ineligible membership}
+        '503': {description: Accounts unavailable}
   /approval/api/v1/me/:
     get:
       summary: Own membership identity and payment eligibility

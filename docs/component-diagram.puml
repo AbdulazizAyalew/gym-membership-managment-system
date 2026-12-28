@@ -1,0 +1,151 @@
+@startuml FitPass_Access
+title Browser access and gateway routing
+left to right direction
+skinparam monochrome true
+skinparam componentStyle uml2
+
+component [FitPass] as System {
+  portin BrowserPort
+  component [Gateway] as Gateway {
+    portin GatewayWeb
+  }
+  BrowserPort -- GatewayWeb
+  component [Accounts] as Accounts
+  component [Attendance] as Attendance
+  component [Reports] as Reports
+  component [Issues] as Issues
+
+  interface "IAccountsWeb" as IAccountsWeb
+  Accounts -- IAccountsWeb
+  Gateway ..> IAccountsWeb
+
+  interface "IAttendanceWeb" as IAttendanceWeb
+  Attendance -- IAttendanceWeb
+  Gateway ..> IAttendanceWeb
+
+  interface "IReportsWeb" as IReportsWeb
+  Reports -- IReportsWeb
+  Gateway ..> IReportsWeb
+
+  interface "IIssuesWeb" as IIssuesWeb
+  Issues -- IIssuesWeb
+  Gateway ..> IIssuesWeb
+}
+
+component [Browser] as Browser
+interface "IWebAccess" as IWebAccess
+BrowserPort -- IWebAccess
+Browser ..> IWebAccess
+@enduml
+
+@startuml FitPass_Workflow
+title Membership, payment and notification contracts
+left to right direction
+skinparam monochrome true
+skinparam componentStyle uml2
+
+component [FitPass] as System {
+  portout PaymentProviderPort
+  component [Payments] as Payments {
+    portout PaymentsAdapter
+  }
+  PaymentsAdapter -- PaymentProviderPort
+  component [Accounts] as Accounts
+  component [Registration] as Registration
+  component [Approval] as Approval
+  component [Attendance] as Attendance
+  component [Reports] as Reports
+  component [Notifications] as Notifications
+
+  interface "IAuthService" as IAuthService
+  Accounts -- IAuthService
+  Registration ..> IAuthService
+  Approval ..> IAuthService
+  Payments ..> IAuthService
+
+  interface "IApplications" as IApplications
+  Registration -- IApplications
+  Approval ..> IApplications
+
+  interface "IApplicationEvents" as IApplicationEvents
+  Registration -- IApplicationEvents
+  Notifications ..> IApplicationEvents
+
+  interface "IMembership" as IMembership
+  Approval -- IMembership
+  Registration ..> IMembership
+  Payments ..> IMembership
+
+  interface "IEntryEligibility" as IEntryEligibility
+  Approval -- IEntryEligibility
+  Attendance ..> IEntryEligibility
+
+  interface "IMembershipReport" as IMembershipReport
+  Approval -- IMembershipReport
+  Reports ..> IMembershipReport
+
+  interface "IMembershipEvents" as IMembershipEvents
+  Approval -- IMembershipEvents
+  Notifications ..> IMembershipEvents
+
+  interface "IPlanPrices" as IPlanPrices
+  Payments -- IPlanPrices
+  Registration ..> IPlanPrices
+
+  interface "IVerifiedPayment" as IVerifiedPayment
+  Payments -- IVerifiedPayment
+  Approval ..> IVerifiedPayment
+}
+
+component [Chapa Sandbox] as Chapa
+interface "IPaymentProvider" as IPaymentProvider
+Chapa -- IPaymentProvider
+PaymentProviderPort ..> IPaymentProvider
+@enduml
+
+@startuml FitPass_Storage
+title Data and delivery contracts
+left to right direction
+skinparam monochrome true
+skinparam componentStyle uml2
+
+component [FitPass] as System {
+  component [Accounts] as Accounts
+  component [Registration] as Registration
+  component [Approval] as Approval
+  component [Payments] as Payments
+  component [Attendance] as Attendance
+  component [Reports] as Reports
+  component [Issues] as Issues
+  component [Notifications] as Notifications
+  component [Accounts PostgreSQL] as WorkspaceDB
+  component [Registration PostgreSQL] as RegistrationDB
+  component [Approval PostgreSQL] as ApprovalDB
+  component [Payments PostgreSQL] as PaymentsDB
+  component [Mailpit] as Mailpit
+
+  interface "IAccountsData" as IAccountsData
+  WorkspaceDB -- IAccountsData
+  Accounts ..> IAccountsData
+  Attendance ..> IAccountsData
+  Reports ..> IAccountsData
+  Issues ..> IAccountsData
+  Notifications ..> IAccountsData
+
+  interface "IRegistrationData" as IRegistrationData
+  RegistrationDB -- IRegistrationData
+  Registration ..> IRegistrationData
+
+  interface "IApprovalData" as IApprovalData
+  ApprovalDB -- IApprovalData
+  Approval ..> IApprovalData
+
+  interface "IPaymentsData" as IPaymentsData
+  PaymentsDB -- IPaymentsData
+  Payments ..> IPaymentsData
+
+  interface "ISMTP" as ISMTP
+  Mailpit -- ISMTP
+  Notifications ..> ISMTP
+}
+@enduml
