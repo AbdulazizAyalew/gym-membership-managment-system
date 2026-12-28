@@ -1,7 +1,7 @@
 import io
 import json
 import re
-from datetime import datetime, timezone as dt_timezone
+from datetime import datetime, timedelta, timezone as dt_timezone
 from unittest.mock import patch
 from urllib.error import HTTPError, URLError
 
@@ -80,9 +80,9 @@ def _assert_valid_pdf_structure(testcase, pdf_bytes):
 
 
 def _make_checkin(member, utc_dt):
-    checkin = CheckIn.objects.create(member=member)
-    CheckIn.objects.filter(pk=checkin.pk).update(checked_in_at=utc_dt)
-    return checkin
+    # Complete each visit before the next one, including samples one second apart.
+    with patch("django.utils.timezone.now", return_value=utc_dt):
+        return CheckIn.objects.create(member=member, checked_out_at=utc_dt + timedelta(seconds=1))
 
 
 class ReportsTests(TestCase):

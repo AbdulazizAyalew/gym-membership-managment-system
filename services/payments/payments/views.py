@@ -193,7 +193,8 @@ def fee_summary(request):
     rows = orders.values("plan", "purpose", "provider", "currency").annotate(
         count=Count("id"), total=Sum("amount"),
     ).order_by("currency", "provider", "plan", "purpose")
-    return JsonResponse({"fees": list(rows)})
+    # SQLite can drop trailing zeros when summing DecimalField values.
+    return JsonResponse({"fees": [{**row, "total": format(row["total"], ".2f")} for row in rows]})
 
 
 @require_GET
