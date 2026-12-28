@@ -1,4 +1,4 @@
-FROM python:3.12-slim
+FROM python:3.12-slim AS workspace-dev
 
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 WORKDIR /app
@@ -11,3 +11,17 @@ COPY requirements-dev.txt /tmp/requirements-dev.txt
 RUN --mount=type=cache,id=gym-pip,target=/root/.cache/pip,sharing=locked \
     python -m pip install --disable-pip-version-check --timeout 30 --retries 4 \
       --index-url "${GYM_PIP_INDEX_URL}" -r /tmp/requirements.txt -r /tmp/requirements-dev.txt
+
+FROM workspace-dev AS accounts-dev
+ENV FITPASS_COMPONENT=accounts
+
+FROM workspace-dev AS attendance-dev
+ENV FITPASS_COMPONENT=attendance
+
+FROM workspace-dev AS reports-dev
+ENV FITPASS_COMPONENT=reports
+
+FROM workspace-dev AS issues-dev
+ENV FITPASS_COMPONENT=issues
+
+FROM workspace-dev AS service-dev

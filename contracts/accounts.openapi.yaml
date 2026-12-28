@@ -6,6 +6,21 @@ info:
 servers:
   - url: http://localhost:8000
 paths:
+  /workspace/attendance/occupancy/:
+    get:
+      summary: Current number of open gym visits
+      security: [{cookieAuth: []}]
+      responses:
+        '200':
+          description: Count only; member identities are private.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [occupancy]
+                properties:
+                  occupancy: {type: integer, minimum: 0}
+        '401': {description: No valid session}
   /signup/:
     get:
       summary: Public member account form
@@ -137,3 +152,4 @@ components:
         id: {type: string, format: uuid}
         email: {type: string, format: email}
         role: {type: string, enum: [admin, member]}
+        notification_unread_count: {type: integer, minimum: 0, description: Present in the session validation response.}

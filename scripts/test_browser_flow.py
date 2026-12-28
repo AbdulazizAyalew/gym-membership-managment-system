@@ -1,4 +1,4 @@
-"""Real HTTP smoke test: four services, isolated SQLite databases, browser cookies.
+"""Real HTTP smoke test: seven web services, isolated SQLite databases, browser cookies.
 
 No Docker, real member data or external payment provider is used.
 """
@@ -20,7 +20,9 @@ from urllib.request import HTTPCookieProcessor, Request, build_opener
 from aiosmtpd.controller import Controller
 
 ROOT = Path(__file__).resolve().parent.parent
-SERVICES = ('accounts', 'registration', 'approval', 'payments')
+CORE_SERVICES = ('accounts', 'registration', 'approval', 'payments')
+WORKSPACE_SERVICES = ('attendance', 'reports', 'issues')
+SERVICES = CORE_SERVICES + WORKSPACE_SERVICES
 
 
 class Mailbox:
@@ -74,7 +76,7 @@ with tempfile.TemporaryDirectory(prefix='gym-browser-') as temporary:
     smtp = Controller(mailbox, hostname='127.0.0.1', port=ports['smtp'])
     smtp.start()
     try:
-        for name in SERVICES:
+        for name in CORE_SERVICES:
             folder = Path(temporary)/name
             shutil.copytree(ROOT/'services'/name, folder, ignore=shutil.ignore_patterns('*.sqlite3', '__pycache__', 'staticfiles'))
             folders[name] = folder
@@ -85,8 +87,14 @@ with tempfile.TemporaryDirectory(prefix='gym-browser-') as temporary:
         for name in SERVICES:
             log = open(Path(temporary)/(name+'.log'), 'w+')
             logs.append((name, log))
+            if name == 'accounts' or name in WORKSPACE_SERVICES:
+                run_env = {**env, 'FITPASS_COMPONENT': name}
+                folder = folders['accounts']
+            else:
+                run_env = env
+                folder = folders[name]
             processes.append(subprocess.Popen([sys.executable, 'manage.py', 'runserver', f'127.0.0.1:{ports[name]}', '--noreload'],
-                cwd=folders[name], env=env, stdout=log, stderr=log))
+                cwd=folder, env=run_env, stdout=log, stderr=log))
         member = browser()
         for _ in range(100):
             try:
@@ -131,7 +139,7 @@ with tempfile.TemporaryDirectory(prefix='gym-browser-') as temporary:
         expect(admin,'approval',f'/approval/memberships/{membership}/actions/',{'action':'activate','payment_id':payment,'ui':'1'})
         _, card, _ = expect(member,'approval','/approval/card/')
         assert 'Membership is valid.' in card
-        _, attendance, _ = expect(member, 'accounts', '/workspace/attendance/')
+        _, attendance, _ = expect(member, 'attendance', '/workspace/attendance/')
         assert 'Download QR code' in attendance
         _, qr, _ = expect(member, 'approval', '/approval/card/qr.svg')
         assert '<svg' in qr
@@ -139,18 +147,28 @@ with tempfile.TemporaryDirectory(prefix='gym-browser-') as temporary:
         code = subprocess.run([sys.executable, 'manage.py', 'shell', '-v', '0', '-c',
             "from approval.models import Membership; print(Membership.objects.get().qr_token)"],
             cwd=folders['approval'], env=env, check=True, capture_output=True, text=True).stdout.strip()
-        expect(admin, 'accounts', '/workspace/attendance/')
-        expect(admin, 'accounts', '/workspace/attendance/', {'membership_code': str(uuid.uuid4())}, status=400)
-        _, scanned, _ = expect(admin, 'accounts', '/workspace/attendance/', {'membership_code': code})
+        expect(admin, 'attendance', '/workspace/attendance/')
+        expect(admin, 'attendance', '/workspace/attendance/', {'membership_code': str(uuid.uuid4())}, status=400)
+        _, scanned, _ = expect(admin, 'attendance', '/workspace/attendance/', {'membership_code': code})
         assert 'Demo Member is checked in.' in scanned
-        _, scanned, _ = expect(admin, 'accounts', '/workspace/attendance/', {'membership_code': code})
+        _, scanned, _ = expect(admin, 'attendance', '/workspace/attendance/', {'membership_code': code})
         assert 'Demo Member is already checked in' in scanned
-        assert expect(member, 'accounts', '/workspace/attendance/occupancy/')[1] == '{"occupancy": 1}'
-        _, attendance, _ = expect(member, 'accounts', '/workspace/attendance/')
+        assert expect(member, 'attendance', '/workspace/attendance/occupancy/')[1] == '{"occupancy": 1}'
+        _, attendance, _ = expect(member, 'attendance', '/workspace/attendance/')
         checkout_path = re.search(r'action="(/workspace/attendance/checkout/\d+/)"', attendance).group(1)
-        _, attendance, _ = expect(member, 'accounts', checkout_path, {})
+        _, attendance, _ = expect(member, 'attendance', checkout_path, {})
         assert 'checked out' in attendance
-        assert expect(member, 'accounts', '/workspace/attendance/occupancy/')[1] == '{"occupancy": 0}'
+        assert expect(member, 'attendance', '/workspace/attendance/occupancy/')[1] == '{"occupancy": 0}'
+        _, report, report_url = expect(admin, 'reports', '/workspace/reports/')
+        assert report_url.startswith(urls['reports'])
+        assert 'Gym usage heat map' in report
+        _, issue_page, issue_url = expect(member, 'issues', '/workspace/issues/', {
+            'category': 'recommendation', 'subject': 'Open earlier', 'description': 'Earlier opening would help.',
+        })
+        assert issue_url.startswith(urls['issues'])
+        assert 'Open earlier' in issue_page
+        expect(admin, 'accounts', '/workspace/reports/', status=404)
+        expect(member, 'accounts', '/workspace/issues/', {'subject': 'Wrong origin'}, status=404)
         def process_notifications(*args):
             subprocess.run([sys.executable, 'manage.py', 'process_notifications', *args],
                            cwd=folders['accounts'], env=env, check=True)
@@ -161,8 +179,12 @@ with tempfile.TemporaryDirectory(prefix='gym-browser-') as temporary:
         inbox = '/workspace/notifications/'
         _, admin_page, _ = expect(admin, 'accounts', inbox)
         assert 'Demo Member applied for a monthly subscription' in admin_page and 'Application approved' not in admin_page
-        admin_notice_url = re.search(r'action="(/workspace/notifications/\d+/)"', admin_page).group(1)
-        assert '1 unread' in admin_page
+        admin_notice_url = re.search(
+            r'action="(/workspace/notifications/\d+/)"[^>]*>(?:(?!</form>).)*?applied for a monthly subscription',
+            admin_page, re.DOTALL,
+        ).group(1)
+        assert 'New report: Open earlier' in admin_page
+        assert '2 unread' in admin_page
         _, admin_notice, _ = expect(admin, 'accounts', admin_notice_url, {})
         assert application in admin_notice and urls['approval'] + '/approval/' in admin_notice
         _, member_page, _ = expect(member, 'accounts', inbox)
@@ -173,7 +195,7 @@ with tempfile.TemporaryDirectory(prefix='gym-browser-') as temporary:
         assert '1 unread' in member_notice
         assert 'View membership' in member_notice
         assert 'Mark as read' not in expect(member, 'accounts', inbox)[1]
-        assert '1 unread' not in expect(admin, 'accounts', inbox)[1]
+        assert '1 unread' in expect(admin, 'accounts', inbox)[1]
         assert sorted((m['To'], m['Subject']) for m in mailbox.messages) == [
             ('admin@example.test', 'Demo Member applied for a monthly subscription'),
             ('member@example.test', 'Application approved'),

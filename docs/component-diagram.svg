@@ -1,0 +1,281 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="1801" viewBox="0 0 1160 1801">
+<rect width="100%" height="100%" fill="white"/>
+<svg y="0" xmlns="http://www.w3.org/2000/svg" width="1160" height="452" viewBox="0 0 1160 452">
+<defs><marker id="use0" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 1 1 L 9 5 L 1 9" stroke="#262626" fill="none"/></marker></defs>
+<style>text{font-family:DejaVu Sans,sans-serif;fill:#171717}.wire{stroke:#252525;stroke-width:1.25;fill:none}.req{stroke-dasharray:6 4;marker-end:url(#use0)}.node{stroke:#292929;stroke-width:1;fill:#f5f5f5}</style>
+<text x="26" y="33" font-size="24" font-weight="bold">Browser access and gateway routing</text>
+<text x="26" y="56" font-size="11" >FITPASS  /  UML COMPONENT DIAGRAM</text>
+<rect class="wire" x="210" y="76" width="924" height="345"/>
+<text x="223" y="97" font-size="12" >«component» FitPass</text>
+<rect class="node" x="28" y="124.0" width="130" height="30"/>
+<text x="37" y="143.0" font-size="13" >Browser</text>
+<path d="M138,131.0h12v15h-12z M134,134.0h7v3h-7z M134,140.0h7v3h-7z" stroke="#303030" fill="#fff"/>
+<rect class="node" x="774" y="124.0" width="165" height="30"/>
+<text x="783" y="143.0" font-size="13" >Gateway</text>
+<path d="M919,131.0h12v15h-12z M915,134.0h7v3h-7z M915,140.0h7v3h-7z" stroke="#303030" fill="#fff"/>
+<rect class="node" x="770" y="135.0" width="8" height="8"/>
+<path class="wire req" d="M158,139.0 H185"/>
+<circle cx="190" cy="139.0" r="5" stroke="#202020" fill="white"/>
+<text x="190" y="117.0" font-size="12" text-anchor="middle">IWebAccess</text>
+<path class="wire" d="M195,139.0 H206"/>
+<path class="wire" d="M214,139.0 H770"/>
+<rect class="node" x="206" y="135.0" width="8" height="8"/>
+<path d="M222,171 H1122" stroke="#ddd" stroke-width="1"/>
+<path class="wire req" d="M376,194 H557 L815,203.0"/>
+<rect class="node" x="235" y="179" width="141" height="30"/>
+<text x="244" y="198" font-size="13" >Gateway</text>
+<path d="M356,186h12v15h-12z M352,189h7v3h-7z M352,195h7v3h-7z" stroke="#303030" fill="#fff"/>
+<path class="wire" d="M828,203.0 H906"/>
+<circle cx="823" cy="203.0" r="5" stroke="#202020" fill="white"/>
+<text x="823" y="194.0" font-size="12" text-anchor="middle">IAccountsWeb</text>
+<rect class="node" x="906" y="188.0" width="203" height="30"/>
+<text x="915" y="207.0" font-size="13" >Accounts</text>
+<path d="M1089,195.0h12v15h-12z M1085,198.0h7v3h-7z M1085,204.0h7v3h-7z" stroke="#303030" fill="#fff"/>
+<path d="M222,235 H1122" stroke="#ddd" stroke-width="1"/>
+<path class="wire req" d="M376,258 H557 L815,267.0"/>
+<rect class="node" x="235" y="243" width="141" height="30"/>
+<text x="244" y="262" font-size="13" >Gateway</text>
+<path d="M356,250h12v15h-12z M352,253h7v3h-7z M352,259h7v3h-7z" stroke="#303030" fill="#fff"/>
+<path class="wire" d="M828,267.0 H906"/>
+<circle cx="823" cy="267.0" r="5" stroke="#202020" fill="white"/>
+<text x="823" y="258.0" font-size="12" text-anchor="middle">IAttendanceWeb</text>
+<rect class="node" x="906" y="252.0" width="203" height="30"/>
+<text x="915" y="271.0" font-size="13" >Attendance</text>
+<path d="M1089,259.0h12v15h-12z M1085,262.0h7v3h-7z M1085,268.0h7v3h-7z" stroke="#303030" fill="#fff"/>
+<path d="M222,299 H1122" stroke="#ddd" stroke-width="1"/>
+<path class="wire req" d="M376,322 H557 L815,331.0"/>
+<rect class="node" x="235" y="307" width="141" height="30"/>
+<text x="244" y="326" font-size="13" >Gateway</text>
+<path d="M356,314h12v15h-12z M352,317h7v3h-7z M352,323h7v3h-7z" stroke="#303030" fill="#fff"/>
+<path class="wire" d="M828,331.0 H906"/>
+<circle cx="823" cy="331.0" r="5" stroke="#202020" fill="white"/>
+<text x="823" y="322.0" font-size="12" text-anchor="middle">IReportsWeb</text>
+<rect class="node" x="906" y="316.0" width="203" height="30"/>
+<text x="915" y="335.0" font-size="13" >Reports</text>
+<path d="M1089,323.0h12v15h-12z M1085,326.0h7v3h-7z M1085,332.0h7v3h-7z" stroke="#303030" fill="#fff"/>
+<path d="M222,363 H1122" stroke="#ddd" stroke-width="1"/>
+<path class="wire req" d="M376,386 H557 L815,395.0"/>
+<rect class="node" x="235" y="371" width="141" height="30"/>
+<text x="244" y="390" font-size="13" >Gateway</text>
+<path d="M356,378h12v15h-12z M352,381h7v3h-7z M352,387h7v3h-7z" stroke="#303030" fill="#fff"/>
+<path class="wire" d="M828,395.0 H906"/>
+<circle cx="823" cy="395.0" r="5" stroke="#202020" fill="white"/>
+<text x="823" y="386.0" font-size="12" text-anchor="middle">IIssuesWeb</text>
+<rect class="node" x="906" y="380.0" width="203" height="30"/>
+<text x="915" y="399.0" font-size="13" >Issues</text>
+<path d="M1089,387.0h12v15h-12z M1085,390.0h7v3h-7z M1085,396.0h7v3h-7z" stroke="#303030" fill="#fff"/>
+<text x="26" y="442" font-size="11" >Repeated labels refer to the same component.   /   Solid stem and ball · provided interface     /     Dashed dependency · required interface     /     Square · port</text>
+</svg>
+<svg y="472" xmlns="http://www.w3.org/2000/svg" width="1160" height="796" viewBox="0 0 1160 796">
+<defs><marker id="use472" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 1 1 L 9 5 L 1 9" stroke="#262626" fill="none"/></marker></defs>
+<style>text{font-family:DejaVu Sans,sans-serif;fill:#171717}.wire{stroke:#252525;stroke-width:1.25;fill:none}.req{stroke-dasharray:6 4;marker-end:url(#use472)}.node{stroke:#292929;stroke-width:1;fill:#f5f5f5}</style>
+<text x="26" y="33" font-size="24" font-weight="bold">Membership, payment and notification contracts</text>
+<text x="26" y="56" font-size="11" >FITPASS  /  UML COMPONENT DIAGRAM</text>
+<rect class="wire" x="26" y="76" width="924" height="689"/>
+<text x="39" y="97" font-size="12" >«component» FitPass</text>
+<path class="wire req" d="M192,130 H197 V147 H373 L631,151.0"/>
+<rect class="node" x="51" y="115" width="141" height="30"/>
+<text x="60" y="134" font-size="13" >Registration</text>
+<path d="M172,122h12v15h-12z M168,125h7v3h-7z M168,131h7v3h-7z" stroke="#303030" fill="#fff"/>
+<path class="wire req" d="M347,130 H381 L631,151.0"/>
+<rect class="node" x="206" y="115" width="141" height="30"/>
+<text x="215" y="134" font-size="13" >Approval</text>
+<path d="M327,122h12v15h-12z M323,125h7v3h-7z M323,131h7v3h-7z" stroke="#303030" fill="#fff"/>
+<path class="wire req" d="M192,167 H389 L631,151.0"/>
+<rect class="node" x="51" y="152" width="141" height="30"/>
+<text x="60" y="171" font-size="13" >Payments</text>
+<path d="M172,159h12v15h-12z M168,162h7v3h-7z M168,168h7v3h-7z" stroke="#303030" fill="#fff"/>
+<path class="wire" d="M644,151.0 H722"/>
+<circle cx="639" cy="151.0" r="5" stroke="#202020" fill="white"/>
+<text x="639" y="142.0" font-size="12" text-anchor="middle">IAuthService</text>
+<rect class="node" x="722" y="136.0" width="203" height="30"/>
+<text x="731" y="155.0" font-size="13" >Accounts</text>
+<path d="M905,143.0h12v15h-12z M901,146.0h7v3h-7z M901,152.0h7v3h-7z" stroke="#303030" fill="#fff"/>
+<path d="M38,195 H938" stroke="#ddd" stroke-width="1"/>
+<path class="wire req" d="M192,218 H373 L631,227.0"/>
+<rect class="node" x="51" y="203" width="141" height="30"/>
+<text x="60" y="222" font-size="13" >Approval</text>
+<path d="M172,210h12v15h-12z M168,213h7v3h-7z M168,219h7v3h-7z" stroke="#303030" fill="#fff"/>
+<path class="wire" d="M644,227.0 H722"/>
+<circle cx="639" cy="227.0" r="5" stroke="#202020" fill="white"/>
+<text x="639" y="218.0" font-size="12" text-anchor="middle">IApplications</text>
+<rect class="node" x="722" y="212.0" width="203" height="30"/>
+<text x="731" y="231.0" font-size="13" >Registration</text>
+<path d="M905,219.0h12v15h-12z M901,222.0h7v3h-7z M901,228.0h7v3h-7z" stroke="#303030" fill="#fff"/>
+<path d="M38,259 H938" stroke="#ddd" stroke-width="1"/>
+<path class="wire req" d="M192,282 H373 L631,291.0"/>
+<rect class="node" x="51" y="267" width="141" height="30"/>
+<text x="60" y="286" font-size="13" >Notifications</text>
+<path d="M172,274h12v15h-12z M168,277h7v3h-7z M168,283h7v3h-7z" stroke="#303030" fill="#fff"/>
+<path class="wire" d="M644,291.0 H722"/>
+<circle cx="639" cy="291.0" r="5" stroke="#202020" fill="white"/>
+<text x="639" y="282.0" font-size="12" text-anchor="middle">IApplicationEvents</text>
+<rect class="node" x="722" y="276.0" width="203" height="30"/>
+<text x="731" y="295.0" font-size="13" >Registration</text>
+<path d="M905,283.0h12v15h-12z M901,286.0h7v3h-7z M901,292.0h7v3h-7z" stroke="#303030" fill="#fff"/>
+<path d="M38,323 H938" stroke="#ddd" stroke-width="1"/>
+<path class="wire req" d="M192,346 H197 V363 H373 L631,355.0"/>
+<rect class="node" x="51" y="331" width="141" height="30"/>
+<text x="60" y="350" font-size="13" >Registration</text>
+<path d="M172,338h12v15h-12z M168,341h7v3h-7z M168,347h7v3h-7z" stroke="#303030" fill="#fff"/>
+<path class="wire req" d="M347,346 H381 L631,355.0"/>
+<rect class="node" x="206" y="331" width="141" height="30"/>
+<text x="215" y="350" font-size="13" >Payments</text>
+<path d="M327,338h12v15h-12z M323,341h7v3h-7z M323,347h7v3h-7z" stroke="#303030" fill="#fff"/>
+<path class="wire" d="M644,355.0 H722"/>
+<circle cx="639" cy="355.0" r="5" stroke="#202020" fill="white"/>
+<text x="639" y="346.0" font-size="12" text-anchor="middle">IMembership</text>
+<rect class="node" x="722" y="340.0" width="203" height="30"/>
+<text x="731" y="359.0" font-size="13" >Approval</text>
+<path d="M905,347.0h12v15h-12z M901,350.0h7v3h-7z M901,356.0h7v3h-7z" stroke="#303030" fill="#fff"/>
+<path d="M38,387 H938" stroke="#ddd" stroke-width="1"/>
+<path class="wire req" d="M192,410 H373 L631,419.0"/>
+<rect class="node" x="51" y="395" width="141" height="30"/>
+<text x="60" y="414" font-size="13" >Attendance</text>
+<path d="M172,402h12v15h-12z M168,405h7v3h-7z M168,411h7v3h-7z" stroke="#303030" fill="#fff"/>
+<path class="wire" d="M644,419.0 H722"/>
+<circle cx="639" cy="419.0" r="5" stroke="#202020" fill="white"/>
+<text x="639" y="410.0" font-size="12" text-anchor="middle">IEntryEligibility</text>
+<rect class="node" x="722" y="404.0" width="203" height="30"/>
+<text x="731" y="423.0" font-size="13" >Approval</text>
+<path d="M905,411.0h12v15h-12z M901,414.0h7v3h-7z M901,420.0h7v3h-7z" stroke="#303030" fill="#fff"/>
+<path d="M38,451 H938" stroke="#ddd" stroke-width="1"/>
+<path class="wire req" d="M192,474 H373 L631,483.0"/>
+<rect class="node" x="51" y="459" width="141" height="30"/>
+<text x="60" y="478" font-size="13" >Reports</text>
+<path d="M172,466h12v15h-12z M168,469h7v3h-7z M168,475h7v3h-7z" stroke="#303030" fill="#fff"/>
+<path class="wire" d="M644,483.0 H722"/>
+<circle cx="639" cy="483.0" r="5" stroke="#202020" fill="white"/>
+<text x="639" y="474.0" font-size="12" text-anchor="middle">IMembershipReport</text>
+<rect class="node" x="722" y="468.0" width="203" height="30"/>
+<text x="731" y="487.0" font-size="13" >Approval</text>
+<path d="M905,475.0h12v15h-12z M901,478.0h7v3h-7z M901,484.0h7v3h-7z" stroke="#303030" fill="#fff"/>
+<path d="M38,515 H938" stroke="#ddd" stroke-width="1"/>
+<path class="wire req" d="M192,538 H373 L631,547.0"/>
+<rect class="node" x="51" y="523" width="141" height="30"/>
+<text x="60" y="542" font-size="13" >Notifications</text>
+<path d="M172,530h12v15h-12z M168,533h7v3h-7z M168,539h7v3h-7z" stroke="#303030" fill="#fff"/>
+<path class="wire" d="M644,547.0 H722"/>
+<circle cx="639" cy="547.0" r="5" stroke="#202020" fill="white"/>
+<text x="639" y="538.0" font-size="12" text-anchor="middle">IMembershipEvents</text>
+<rect class="node" x="722" y="532.0" width="203" height="30"/>
+<text x="731" y="551.0" font-size="13" >Approval</text>
+<path d="M905,539.0h12v15h-12z M901,542.0h7v3h-7z M901,548.0h7v3h-7z" stroke="#303030" fill="#fff"/>
+<path d="M38,579 H938" stroke="#ddd" stroke-width="1"/>
+<path class="wire req" d="M192,602 H373 L631,611.0"/>
+<rect class="node" x="51" y="587" width="141" height="30"/>
+<text x="60" y="606" font-size="13" >Registration</text>
+<path d="M172,594h12v15h-12z M168,597h7v3h-7z M168,603h7v3h-7z" stroke="#303030" fill="#fff"/>
+<path class="wire" d="M644,611.0 H722"/>
+<circle cx="639" cy="611.0" r="5" stroke="#202020" fill="white"/>
+<text x="639" y="602.0" font-size="12" text-anchor="middle">IPlanPrices</text>
+<rect class="node" x="722" y="596.0" width="203" height="30"/>
+<text x="731" y="615.0" font-size="13" >Payments</text>
+<path d="M905,603.0h12v15h-12z M901,606.0h7v3h-7z M901,612.0h7v3h-7z" stroke="#303030" fill="#fff"/>
+<path d="M38,643 H938" stroke="#ddd" stroke-width="1"/>
+<path class="wire req" d="M192,666 H373 L631,675.0"/>
+<rect class="node" x="51" y="651" width="141" height="30"/>
+<text x="60" y="670" font-size="13" >Approval</text>
+<path d="M172,658h12v15h-12z M168,661h7v3h-7z M168,667h7v3h-7z" stroke="#303030" fill="#fff"/>
+<path class="wire" d="M644,675.0 H722"/>
+<circle cx="639" cy="675.0" r="5" stroke="#202020" fill="white"/>
+<text x="639" y="666.0" font-size="12" text-anchor="middle">IVerifiedPayment</text>
+<rect class="node" x="722" y="660.0" width="203" height="30"/>
+<text x="731" y="679.0" font-size="13" >Payments</text>
+<path d="M905,667.0h12v15h-12z M901,670.0h7v3h-7z M901,676.0h7v3h-7z" stroke="#303030" fill="#fff"/>
+<path d="M38,707 H938" stroke="#ddd" stroke-width="1"/>
+<rect class="node" x="51" y="724.0" width="175" height="30"/>
+<text x="60" y="743.0" font-size="13" >Payments</text>
+<path d="M206,731.0h12v15h-12z M202,734.0h7v3h-7z M202,740.0h7v3h-7z" stroke="#303030" fill="#fff"/>
+<rect class="node" x="222" y="735.0" width="8" height="8"/>
+<rect class="node" x="1002" y="724.0" width="131" height="30"/>
+<text x="1011" y="743.0" font-size="13" >Chapa Sandbox</text>
+<path d="M1113,731.0h12v15h-12z M1109,734.0h7v3h-7z M1109,740.0h7v3h-7z" stroke="#303030" fill="#fff"/>
+<path class="wire" d="M230,739.0 H946"/>
+<rect class="node" x="946" y="735.0" width="8" height="8"/>
+<path class="wire req" d="M954,739.0 H970"/>
+<circle cx="975" cy="739.0" r="5" stroke="#202020" fill="white"/>
+<text x="975" y="717.0" font-size="12" text-anchor="middle">IPaymentProvider</text>
+<path class="wire" d="M980,739.0 H1002"/>
+<text x="26" y="786" font-size="11" >Repeated labels refer to the same component.   /   Solid stem and ball · provided interface     /     Dashed dependency · required interface     /     Square · port</text>
+</svg>
+<svg y="1288" xmlns="http://www.w3.org/2000/svg" width="1160" height="513" viewBox="0 0 1160 513">
+<defs><marker id="use1288" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 1 1 L 9 5 L 1 9" stroke="#262626" fill="none"/></marker></defs>
+<style>text{font-family:DejaVu Sans,sans-serif;fill:#171717}.wire{stroke:#252525;stroke-width:1.25;fill:none}.req{stroke-dasharray:6 4;marker-end:url(#use1288)}.node{stroke:#292929;stroke-width:1;fill:#f5f5f5}</style>
+<text x="26" y="33" font-size="24" font-weight="bold">Data and delivery contracts</text>
+<text x="26" y="56" font-size="11" >FITPASS  /  UML COMPONENT DIAGRAM</text>
+<rect class="wire" x="26" y="76" width="1108" height="406"/>
+<text x="39" y="97" font-size="12" >«component» FitPass</text>
+<path class="wire req" d="M192,130 H197 V147 H373 L815,169.5"/>
+<rect class="node" x="51" y="115" width="141" height="30"/>
+<text x="60" y="134" font-size="13" >Accounts</text>
+<path d="M172,122h12v15h-12z M168,125h7v3h-7z M168,131h7v3h-7z" stroke="#303030" fill="#fff"/>
+<path class="wire req" d="M347,130 H381 L815,169.5"/>
+<rect class="node" x="206" y="115" width="141" height="30"/>
+<text x="215" y="134" font-size="13" >Attendance</text>
+<path d="M327,122h12v15h-12z M323,125h7v3h-7z M323,131h7v3h-7z" stroke="#303030" fill="#fff"/>
+<path class="wire req" d="M192,167 H197 V184 H389 L815,169.5"/>
+<rect class="node" x="51" y="152" width="141" height="30"/>
+<text x="60" y="171" font-size="13" >Reports</text>
+<path d="M172,159h12v15h-12z M168,162h7v3h-7z M168,168h7v3h-7z" stroke="#303030" fill="#fff"/>
+<path class="wire req" d="M347,167 H397 L815,169.5"/>
+<rect class="node" x="206" y="152" width="141" height="30"/>
+<text x="215" y="171" font-size="13" >Issues</text>
+<path d="M327,159h12v15h-12z M323,162h7v3h-7z M323,168h7v3h-7z" stroke="#303030" fill="#fff"/>
+<path class="wire req" d="M192,204 H405 L815,169.5"/>
+<rect class="node" x="51" y="189" width="141" height="30"/>
+<text x="60" y="208" font-size="13" >Notifications</text>
+<path d="M172,196h12v15h-12z M168,199h7v3h-7z M168,205h7v3h-7z" stroke="#303030" fill="#fff"/>
+<path class="wire" d="M828,169.5 H906"/>
+<circle cx="823" cy="169.5" r="5" stroke="#202020" fill="white"/>
+<text x="823" y="160.5" font-size="12" text-anchor="middle">IAccountsData</text>
+<rect class="node" x="906" y="154.5" width="203" height="30"/>
+<text x="915" y="173.5" font-size="13" >Accounts PostgreSQL</text>
+<path d="M1089,161.5h12v15h-12z M1085,164.5h7v3h-7z M1085,170.5h7v3h-7z" stroke="#303030" fill="#fff"/>
+<path d="M38,232 H1122" stroke="#ddd" stroke-width="1"/>
+<path class="wire req" d="M192,255 H373 L815,264.0"/>
+<rect class="node" x="51" y="240" width="141" height="30"/>
+<text x="60" y="259" font-size="13" >Registration</text>
+<path d="M172,247h12v15h-12z M168,250h7v3h-7z M168,256h7v3h-7z" stroke="#303030" fill="#fff"/>
+<path class="wire" d="M828,264.0 H906"/>
+<circle cx="823" cy="264.0" r="5" stroke="#202020" fill="white"/>
+<text x="823" y="255.0" font-size="12" text-anchor="middle">IRegistrationData</text>
+<rect class="node" x="906" y="249.0" width="203" height="30"/>
+<text x="915" y="268.0" font-size="13" >Registration PostgreSQL</text>
+<path d="M1089,256.0h12v15h-12z M1085,259.0h7v3h-7z M1085,265.0h7v3h-7z" stroke="#303030" fill="#fff"/>
+<path d="M38,296 H1122" stroke="#ddd" stroke-width="1"/>
+<path class="wire req" d="M192,319 H373 L815,328.0"/>
+<rect class="node" x="51" y="304" width="141" height="30"/>
+<text x="60" y="323" font-size="13" >Approval</text>
+<path d="M172,311h12v15h-12z M168,314h7v3h-7z M168,320h7v3h-7z" stroke="#303030" fill="#fff"/>
+<path class="wire" d="M828,328.0 H906"/>
+<circle cx="823" cy="328.0" r="5" stroke="#202020" fill="white"/>
+<text x="823" y="319.0" font-size="12" text-anchor="middle">IApprovalData</text>
+<rect class="node" x="906" y="313.0" width="203" height="30"/>
+<text x="915" y="332.0" font-size="13" >Approval PostgreSQL</text>
+<path d="M1089,320.0h12v15h-12z M1085,323.0h7v3h-7z M1085,329.0h7v3h-7z" stroke="#303030" fill="#fff"/>
+<path d="M38,360 H1122" stroke="#ddd" stroke-width="1"/>
+<path class="wire req" d="M192,383 H373 L815,392.0"/>
+<rect class="node" x="51" y="368" width="141" height="30"/>
+<text x="60" y="387" font-size="13" >Payments</text>
+<path d="M172,375h12v15h-12z M168,378h7v3h-7z M168,384h7v3h-7z" stroke="#303030" fill="#fff"/>
+<path class="wire" d="M828,392.0 H906"/>
+<circle cx="823" cy="392.0" r="5" stroke="#202020" fill="white"/>
+<text x="823" y="383.0" font-size="12" text-anchor="middle">IPaymentsData</text>
+<rect class="node" x="906" y="377.0" width="203" height="30"/>
+<text x="915" y="396.0" font-size="13" >Payments PostgreSQL</text>
+<path d="M1089,384.0h12v15h-12z M1085,387.0h7v3h-7z M1085,393.0h7v3h-7z" stroke="#303030" fill="#fff"/>
+<path d="M38,424 H1122" stroke="#ddd" stroke-width="1"/>
+<path class="wire req" d="M192,447 H373 L815,456.0"/>
+<rect class="node" x="51" y="432" width="141" height="30"/>
+<text x="60" y="451" font-size="13" >Notifications</text>
+<path d="M172,439h12v15h-12z M168,442h7v3h-7z M168,448h7v3h-7z" stroke="#303030" fill="#fff"/>
+<path class="wire" d="M828,456.0 H906"/>
+<circle cx="823" cy="456.0" r="5" stroke="#202020" fill="white"/>
+<text x="823" y="447.0" font-size="12" text-anchor="middle">ISMTP</text>
+<rect class="node" x="906" y="441.0" width="203" height="30"/>
+<text x="915" y="460.0" font-size="13" >Mailpit</text>
+<path d="M1089,448.0h12v15h-12z M1085,451.0h7v3h-7z M1085,457.0h7v3h-7z" stroke="#303030" fill="#fff"/>
+<text x="26" y="503" font-size="11" >Repeated labels refer to the same component.   /   Solid stem and ball · provided interface     /     Dashed dependency · required interface     /     Square · port</text>
+</svg>
+</svg>

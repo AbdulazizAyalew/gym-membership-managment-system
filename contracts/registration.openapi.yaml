@@ -3,6 +3,32 @@ info:
   title: Registration component
   version: 0.1.0
 paths:
+  /registration/api/v1/applications/{application_id}/:
+    get:
+      summary: Retrieve an application for admin review
+      security: [{session: []}]
+      parameters:
+        - in: path
+          name: application_id
+          required: true
+          schema: {type: string, format: uuid}
+      responses:
+        '200':
+          description: Application details used by Approval.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, account_id, full_name, plan]
+                properties:
+                  id: {type: string, format: uuid}
+                  account_id: {type: string, format: uuid}
+                  full_name: {type: string}
+                  plan: {type: string, enum: [monthly, quarterly, yearly]}
+        '401': {description: No valid session}
+        '403': {description: Gym administrator required}
+        '404': {description: Application not found}
+        '503': {description: Accounts unavailable}
   /registration/api/v1/me/:
     get:
       summary: Get the signed-in member's own submitted application
