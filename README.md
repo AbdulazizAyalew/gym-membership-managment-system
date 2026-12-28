@@ -2,6 +2,12 @@
 
 A component-based Django app for SWEG5107, Group 1. Members apply for a plan, pay membership fees, show a QR code at check-in, and submit issues or recommendations. Admins review applications, activate memberships, record visits, and manage incoming reports.
 
+## FitPass project documentation
+
+The [final report (PDF)](docs/final/FitPass_Final_Report.pdf) covers the eight components, their interfaces, the membership workflow, deployment and test results. The [UML diagrams (PDF)](docs/final/FitPass_UML_Diagrams.pdf) show all 11 diagrams at full size.
+
+[Editable report (Word)](docs/final/FitPass_Final_Report.docx) · [Editable diagrams (ZIP)](docs/final/FitPass_UML_Diagrams.zip)
+
 ## Quick start
 
 With Docker running and Docker Compose installed, run these commands from the project folder:
