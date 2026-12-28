@@ -7,9 +7,12 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.db.models.functions import TruncWeek
-from django.shortcuts import redirect, render
+from django.http import JsonResponse
+from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
-from django.views.decorators.http import require_http_methods
+from django.utils.formats import date_format
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from ..approval_client import ApprovalUnavailable, membership_data
 from ..models import CheckIn, User
@@ -21,11 +24,19 @@ class CheckInForm(forms.Form):
     }))
 
 
+def current_occupancy():
+    return CheckIn.objects.filter(checked_out_at__isnull=True).count()
+
+
 @login_required
+@never_cache
 @require_http_methods(["GET", "POST"])
 def attendance(request):
     is_admin = request.user.role == User.Role.ADMIN
-    context = {"component": "attendance", "page_title": "Attendance", "is_admin": is_admin}
+    context = {
+        "component": "attendance", "page_title": "Attendance", "is_admin": is_admin,
+        "occupancy": current_occupancy(),
+    }
     session = request.session.session_key
     if is_admin:
         form = CheckInForm(request.POST if request.method == "POST" else None)
@@ -41,6 +52,10 @@ def attendance(request):
             else:
                 return redirect("attendance")
         context["scan_form"] = form
+        # Offered once, straight after a scan finds that the member is already checked in.
+        context["scanned_visit"] = CheckIn.objects.select_related("member").filter(
+            pk=request.session.pop("scanned_visit", None), checked_out_at__isnull=True,
+        ).first()
     else:
         if request.method == "POST":
             raise PermissionDenied
@@ -51,10 +66,53 @@ def attendance(request):
             context["qr_unavailable"] = True
         visits = CheckIn.objects.filter(member=request.user)
         context["visits"] = visits.order_by("-checked_in_at")[:10]
+        context["open_visit"] = visits.filter(checked_out_at__isnull=True).first()
         context["tenth_visit"] = visits.count() >= 10
         weeks = visits.annotate(week=TruncWeek("checked_in_at")).values_list("week", flat=True).order_by("week").distinct()
         context["three_week_streak"] = has_three_week_streak(weeks)
     return render(request, "workspace/attendance.html", context, status=400 if request.method == "POST" else 200)
+
+
+@login_required
+@require_POST
+def check_out(request):
+    if request.user.role != User.Role.MEMBER:
+        raise PermissionDenied
+    # One conditional update, so a repeated submit cannot overwrite the first checkout time.
+    # Membership isn't checked: a member whose plan has just expired must still be able to leave.
+    closed = CheckIn.objects.filter(
+        member=request.user, checked_out_at__isnull=True,
+    ).update(checked_out_at=timezone.now())
+    if closed:
+        messages.success(request, "You’re checked out. See you next time.")
+    else:
+        messages.info(request, "You’re not checked in, so there is no visit to close.")
+    return redirect("attendance")
+
+
+@login_required
+@require_POST
+def admin_check_out(request, visit_id):
+    """Close the scanned visit for a member who forgot to check out."""
+    if request.user.role != User.Role.ADMIN:
+        raise PermissionDenied
+    # The visit is named explicitly so an old page cannot close a newer visit.
+    visit = get_object_or_404(CheckIn.objects.select_related("member"), pk=visit_id)
+    name = visit.member.get_full_name() or visit.member.email
+    if CheckIn.objects.filter(pk=visit.pk, checked_out_at__isnull=True).update(checked_out_at=timezone.now()):
+        messages.success(request, f"{name} is checked out.")
+    else:
+        messages.info(request, f"{name} had already checked out of that visit.")
+    return redirect("attendance")
+
+
+@require_GET
+@never_cache
+def occupancy(request):
+    """Current count for the Attendance page to poll. Never includes who is checked in."""
+    if not request.user.is_authenticated:
+        return JsonResponse({"error": "authentication_required"}, status=401)
+    return JsonResponse({"occupancy": current_occupancy()})
 
 
 def has_three_week_streak(weeks):
@@ -86,10 +144,14 @@ def record_check_in(request, member_id):
         ).first()
         if not member:
             return False
-        cutoff = timezone.now() - timedelta(minutes=2)
-        if CheckIn.objects.filter(member=member, checked_in_at__gte=cutoff).exists():
-            messages.info(request, "Already checked in. No duplicate visit was recorded.")
+        name = member.get_full_name() or member.email
+        visit, created = CheckIn.objects.get_or_create(member=member, checked_out_at=None)
+        if created:
+            messages.success(request, f"{name} is checked in.")
         else:
-            CheckIn.objects.create(member=member)
-            messages.success(request, "Check-in recorded.")
+            request.session["scanned_visit"] = visit.pk
+            since = date_format(timezone.localtime(visit.checked_in_at), "j M Y, H:i")
+            messages.warning(
+                request, f"{name} is already checked in since {since}. No new visit was recorded.",
+            )
     return True

@@ -130,11 +130,12 @@ def qr_image(request):
         return problem(request, "active_membership_required", 403)
     try:
         import qrcode
-        from qrcode.image.svg import SvgPathImage
+        from qrcode.image.svg import SvgPathFillImage
     except ImportError:
         return problem(request, "qr_library_not_installed", 503)
+    # The filled background keeps a downloaded code scannable in dark image viewers.
     # QR contains an opaque identifier, never names or payment details.
-    image = qrcode.make(str(membership.qr_token), image_factory=SvgPathImage)
+    image = qrcode.make(str(membership.qr_token), image_factory=SvgPathFillImage)
     response = HttpResponse(image.to_string(), content_type="image/svg+xml")
     response["Cache-Control"] = "private, no-store"
     if request.GET.get("download") == "1":

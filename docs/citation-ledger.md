@@ -45,3 +45,5 @@ Checkout tab behavior: Codex changed Chapa payment forms and checkout links to o
 Member welcome page: Codex replaced the action-card grid with a personalized greeting, a single primary membership link and a quiet first-time application link. Decorative artwork uses CSS only; no fabricated membership data or third-party asset was added.
 
 Sign-out UI: Codex replaced the combined account/sign-out link with a dedicated POST sign-out button in shared navigation. Added explicit local trusted origins and tested cross-service sign-out with CSRF plus rejection of an unrelated origin.
+
+Attendance component: Claude helped implement checkout, one open visit per member, occupancy and the camera fallback, with tests. jsQR 1.4.0 (https://github.com/cozmo/jsQR, Apache-2.0) was added for browsers without built-in QR detection.

@@ -79,9 +79,13 @@ class IssueStatusChange(models.Model):
 class CheckIn(models.Model):
     member = models.ForeignKey(User, on_delete=models.CASCADE)
     checked_in_at = models.DateTimeField(auto_now_add=True)
+    checked_out_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         indexes = [models.Index(fields=("member", "-checked_in_at"), name="checkin_member_time_idx")]
+        constraints = [models.UniqueConstraint(
+            fields=("member",), condition=models.Q(checked_out_at__isnull=True), name="one_open_visit_per_member",
+        )]
 
 
 class Notification(models.Model):

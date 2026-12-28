@@ -30,7 +30,7 @@ POST forms. The report filter form retains and validates URL criteria while its 
 | --- | --- | --- | --- |
 | `/workspace/notifications/` | Member inbox | Admin inbox | [Notifications](issues/notifications.md) |
 | `/workspace/reports/` | — | Membership reports, export and usage | [Reports](issues/reports.md) |
-| `/workspace/attendance/` | Visit history and milestones | Front desk check-in | [Attendance](issues/attendance.md) |
+| `/workspace/attendance/` | QR code, checkout, visit history and milestones | Front desk check-in and occupancy | [Attendance](issues/attendance.md) |
 | `/workspace/issues/` | Submit website issues, equipment issues or recommendations and follow their status | Review and update reports | [Equipment maintenance](issues/equipment-maintenance.md) |
 
 Use `services/accounts/accounts/workspace/` as the integration point for
@@ -51,9 +51,23 @@ A dependency outage displays a retry state and does not clear the session.
 
 Member Attendance uses the current Accounts session to show and download the
 QR from Approval only for an active, unexpired membership. Admin Attendance
-accepts input from a keyboard QR scanner or a browser with native QR camera
-support. Accounts records check-ins after Approval validates the code. A
-two-minute window blocks repeat scans. Issues and check-ins are currently
+accepts input from the camera, a keyboard QR scanner or a pasted code. The camera
+uses the browser's own QR detection when it has it and the bundled jsQR
+library (Apache-2.0, `static/workspace/vendor/`) otherwise. Browsers only allow
+camera access over HTTPS or on localhost.
+
+Accounts records check-ins after Approval validates the code. A visit stays open
+until the member checks out from their Attendance page. A database constraint
+allows one open visit per member, so repeat scans report the existing visit
+instead of recording another. The admin can then check the member out, which
+covers a forgotten checkout. The recorded time is when the admin does it.
+Checkout does not need an active membership.
+Occupancy is the number of open visits. Signed-in pages refresh it every ten
+seconds from `GET /workspace/attendance/occupancy/`, which returns
+`{"occupancy": <count>}`. Visits recorded before checkout existed are closed at
+their check-in time by migration `0005_checkin_checkout`.
+
+Issues and check-ins are currently
 stored in Accounts. Issue status updates are role-protected and retain a
 timestamped, admin-attributed history. Run its migrations before loading those
 pages.
