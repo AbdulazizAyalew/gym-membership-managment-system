@@ -1,0 +1,39 @@
+{% extends 'workspace/base.html' %}
+{% block introduction %}Verified membership payments by plan and provider. Sandbox data only.{% endblock %}
+{% block workspace %}
+<section class="workspace-panel" aria-labelledby="fee-report-title">
+  <div class="workspace-panel-heading">
+    <h2 id="fee-report-title">Fees collected</h2>
+    {% if filters_valid and not unavailable %}
+      <a class="button secondary" href="{% url 'fee-report-export' %}{% if export_query %}?{{ export_query }}{% endif %}">Export PDF</a>
+    {% endif %}
+  </div>
+  <form method="get">
+    {{ filters.as_p }}
+    <div class="actions">
+      <button type="submit">Apply filters</button>
+      <a href="{% url 'fee-report' %}">Clear filters</a>
+      <a href="{% url 'reports' %}">Back to membership reports</a>
+    </div>
+  </form>
+  <p class="report-note">Dates use the verification date in East Africa Time. Amounts exclude provider fees.</p>
+  {% if not filters_valid %}
+    <p role="alert">Fix the filter errors above.</p>
+  {% elif unavailable %}
+    <p role="alert">Payments is temporarily unavailable. Try again shortly.</p>
+  {% elif fees %}
+    <div class="report-table-wrap">
+      <table class="report-table">
+        <thead><tr><th scope="col">Plan</th><th scope="col">Purpose</th><th scope="col">Provider</th><th scope="col">Payments</th><th scope="col">Amount</th></tr></thead>
+        <tbody>
+          {% for row in fees %}
+          <tr><td>{{ row.plan|title }}</td><td>{{ row.purpose|title }}</td><td>{{ row.provider|title }}</td><td>{{ row.count }}</td><td>{{ row.total }} {{ row.currency }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p>No verified payments match the filters.</p>
+  {% endif %}
+</section>
+{% endblock %}

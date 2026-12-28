@@ -14,7 +14,7 @@ The [PlantUML source](component-diagram.puml) contains three UML views of FitPas
 | Payments | Initialize checkout and verify transactions | [Plans, checkout, and verified-payment lookup](../contracts/payments.openapi.json) | Accounts identity, Approval membership eligibility, mock or Chapa adapter, Payments database |
 | Notifications | Collect events and deliver queued email | Inbox entries and delivery status via the Accounts store, email through SMTP | [Registration and Approval event feeds](../contracts/notifications.openapi.yaml), Accounts inbox/queue, SMTP |
 | Attendance | QR check-in, checkout, visit history and occupancy | Attendance pages, [occupancy API](../contracts/accounts.openapi.yaml), local accepted-visit query for Reports | Accounts role and session, Approval QR eligibility, Accounts attendance storage |
-| Reports | Filter memberships, export PDF and display the usage heat map | Admin reports page and PDF export | Accounts admin session, Approval membership listing, local attendance records |
+| Reports | Filter memberships, export PDF and display the usage heat map | Admin membership and verified-fee reports with PDF export | Accounts admin session, Approval membership listing, Payments fee-summary API, local attendance records |
 | Issues | Accept equipment and website issues and recommendations | Member submission and history, admin review and status changes | Accounts identity and issue storage, local notification queue for admin alerts |
 
 The pages above use server-rendered forms where appropriate. Formal OpenAPI
@@ -102,3 +102,13 @@ boundaries. Accounts has a documented identity API. Attendance, Reports, Issues
 and Notifications are independently packaged but only partially decoupled.
 Their shared database accesses should be treated as implementation dependencies
 when assessing the lecture's self-contained and replaceable characteristics.
+
+## GitHub Actions evidence
+
+The [CI workflow](../.github/workflows/ci.yml) runs on pushes and pull requests.
+It runs the four Django test suites, the Payments–Approval contract test, and
+the multi-service HTTP test with a local SMTP receiver. A separate job builds
+and starts the eight packaged components with mock payments, then checks the
+gateway routes. For the presentation, open the GitHub **Actions** tab and show
+a successful run for the exact commit being demonstrated. The presence of the
+workflow alone is not evidence of a passing run.

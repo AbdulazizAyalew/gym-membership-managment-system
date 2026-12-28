@@ -1,9 +1,11 @@
 from config.ui import problem
+from datetime import date
 import os
 import secrets
 import uuid
 from functools import wraps
 from django.db import IntegrityError
+from django.db.models import Count, Sum
 from django.http import JsonResponse
 from django.shortcuts import render, redirect
 from django.urls import reverse
@@ -157,6 +159,41 @@ def verified_list(request):
     payments = Payment.objects.filter(account_id=account_id, status="verified").order_by("-created_at")
     return JsonResponse({"payments": [{"id": str(p.id), "application_id": str(p.application_id),
         "purpose": p.purpose, "amount": str(p.amount), "currency": p.currency} for p in payments]})
+
+
+@require_GET
+@never_cache
+def fee_summary(request):
+    session = request.COOKIES.get("sessionid")
+    try:
+        user = current_identity(f"sessionid={session}") if session else None
+    except AccountsUnavailable:
+        return JsonResponse({"error": "accounts_unavailable"}, status=503)
+    if not user:
+        return JsonResponse({"error": "authentication_required"}, status=401)
+    if user["role"] != "admin":
+        return JsonResponse({"error": "admin_required"}, status=403)
+
+    plan = request.GET.get("plan", "")
+    try:
+        start, end = (date.fromisoformat(request.GET[key]) if request.GET.get(key) else None
+                      for key in ("start", "end"))
+        if (start and end and start > end) or plan not in ("", "monthly", "quarterly", "yearly"):
+            raise ValueError
+    except ValueError:
+        return JsonResponse({"error": "invalid_fee_filters"}, status=400)
+
+    orders = Payment.objects.filter(status="verified", verified_at__isnull=False)
+    if start:
+        orders = orders.filter(verified_at__date__gte=start)
+    if end:
+        orders = orders.filter(verified_at__date__lte=end)
+    if plan:
+        orders = orders.filter(plan=plan)
+    rows = orders.values("plan", "purpose", "provider", "currency").annotate(
+        count=Count("id"), total=Sum("amount"),
+    ).order_by("currency", "provider", "plan", "purpose")
+    return JsonResponse({"fees": list(rows)})
 
 
 @require_GET
