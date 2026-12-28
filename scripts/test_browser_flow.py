@@ -178,15 +178,26 @@ with tempfile.TemporaryDirectory(prefix='gym-browser-') as temporary:
         process_notifications()
         inbox = '/workspace/notifications/'
         _, admin_page, _ = expect(admin, 'accounts', inbox)
-        assert 'Demo Member applied for a monthly subscription' in admin_page and 'Application approved' not in admin_page
+        assert 'Demo Member applied for a monthly subscription' in admin_page
+        assert admin_page.count('Application approved') == 1
+        assert 'Membership activated' not in admin_page
         admin_notice_url = re.search(
             r'action="(/workspace/notifications/\d+/)"[^>]*>(?:(?!</form>).)*?applied for a monthly subscription',
             admin_page, re.DOTALL,
         ).group(1)
         assert 'New report: Open earlier' in admin_page
-        assert '2 unread' in admin_page
+        assert '3 unread' in admin_page
         _, admin_notice, _ = expect(admin, 'accounts', admin_notice_url, {})
         assert application in admin_notice and urls['approval'] + '/approval/' in admin_notice
+        decision_url = re.search(
+            r'action="(/workspace/notifications/\d+/)"[^>]*>(?:(?!</form>).)*?Application approved',
+            admin_page, re.DOTALL,
+        ).group(1)
+        expect(member, 'accounts', decision_url, {}, status=404)
+        _, decision, _ = expect(admin, 'accounts', decision_url, {})
+        assert 'Demo Member' in decision and 'Monthly plan' in decision
+        assert f'Application {application} was approved.' in decision
+        assert 'Manage members' in decision and urls['approval'] + '/approval/' in decision
         _, member_page, _ = expect(member, 'accounts', inbox)
         assert 'Membership activated' in member_page and 'Application approved' in member_page
         assert 'Application submitted' not in member_page
@@ -197,6 +208,7 @@ with tempfile.TemporaryDirectory(prefix='gym-browser-') as temporary:
         assert 'Mark as read' not in expect(member, 'accounts', inbox)[1]
         assert '1 unread' in expect(admin, 'accounts', inbox)[1]
         assert sorted((m['To'], m['Subject']) for m in mailbox.messages) == [
+            ('admin@example.test', 'Application approved'),
             ('admin@example.test', 'Demo Member applied for a monthly subscription'),
             ('member@example.test', 'Application approved'),
             ('member@example.test', 'Membership activated'),
@@ -205,7 +217,7 @@ with tempfile.TemporaryDirectory(prefix='gym-browser-') as temporary:
             if message['To'] == 'admin@example.test':
                 assert application in message.get_content()
                 assert urls['approval'] + '/approval/' in message.get_content()
-        print('PASS: private inboxes, CSRF read actions, three SMTP deliveries and no duplicates on replay')
+        print('PASS: private inboxes, admin decision alerts, four SMTP deliveries and no duplicates on replay')
         # Move the isolated test membership to the reminder date in its owning service.
         subprocess.run([sys.executable, 'manage.py', 'shell', '-c',
                         'from datetime import timedelta; from django.utils import timezone; '
@@ -216,11 +228,11 @@ with tempfile.TemporaryDirectory(prefix='gym-browser-') as temporary:
         process_notifications()
         reminder = 'Membership expires in 7 days'
         assert expect(member, 'accounts', inbox)[1].count(reminder) == 1
-        assert len(mailbox.messages) == 3
+        assert len(mailbox.messages) == 4
         mailbox.available = True
         process_notifications('--email-only', '--retry-failed')
         process_notifications()
-        assert len(mailbox.messages) == 4
+        assert len(mailbox.messages) == 5
         assert mailbox.messages[-1]['To'] == 'member@example.test'
         assert mailbox.messages[-1]['Subject'] == reminder
         assert expect(member, 'accounts', inbox)[1].count(reminder) == 1

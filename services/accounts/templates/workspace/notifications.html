@@ -1,5 +1,5 @@
 {% extends 'workspace/base.html' %}
-{% block introduction %}{% if is_admin %}See new membership applications and issue reports.{% else %}Keep up with your application, membership changes and renewal reminders.{% endif %}{% endblock %}
+{% block introduction %}{% if is_admin %}See new applications, approval and rejection decisions, and issue reports.{% else %}Keep up with your application, membership changes and renewal reminders.{% endif %}{% endblock %}
 {% block workspace %}
 <div class="{% if not is_admin %}workspace-columns{% endif %}">
   <section class="workspace-panel" aria-labelledby="inbox-title">
@@ -35,7 +35,7 @@
     {% else %}
     <div class="workspace-state">
       <strong>No notifications yet</strong>
-      <p>{% if is_admin %}New membership applications and issue reports will appear here.{% else %}Your updates will appear here.{% endif %}</p>
+      <p>{% if is_admin %}Applications, decisions and issue reports will appear here.{% else %}Your updates will appear here.{% endif %}</p>
     </div>
     {% endif %}
   </section>

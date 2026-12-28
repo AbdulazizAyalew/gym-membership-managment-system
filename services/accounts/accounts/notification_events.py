@@ -13,7 +13,7 @@ from django.db import transaction
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 
-from .models import Notification, User
+from .models import ADMIN_APPLICATION_EVENTS, Notification, User
 
 
 logger = logging.getLogger(__name__)
@@ -60,6 +60,23 @@ def member_message(event):
     raise ValueError("Unknown notification kind")
 
 
+def admin_application_message(event):
+    status = ADMIN_APPLICATION_EVENTS[event["kind"]]
+    name, plan = event["full_name"], event["plan"]
+    message = (
+        f"{name} · {plan.title()} plan. "
+        f"Application {UUID(event['application_id'])} was {status}."
+    )
+    if event["kind"] != "application_submitted":
+        return f"Application {status}", message
+
+    article = "an" if plan[:1].lower() in "aeiou" else "a"
+    suffix = f" applied for {article} {plan} subscription"
+    limit = Notification._meta.get_field("title").max_length - len(suffix)
+    title_name = name if len(name) <= limit else name[:limit - 1].rstrip() + "…"
+    return title_name + suffix, message
+
+
 @transaction.atomic
 def record_event(source, event):
     kind = event["kind"]
@@ -84,19 +101,11 @@ def record_event(source, event):
         member = User.objects.filter(pk=UUID(event["account_id"]), role=User.Role.MEMBER).first()
         if member:
             notify(member, title, message)
-    else:
-        message = (
-            f"{event['full_name']} · {event['plan'].title()} plan. "
-            f"Application {UUID(event['application_id'])} was submitted."
-        )
+
+    if kind in ADMIN_APPLICATION_EVENTS:
+        title, message = admin_application_message(event)
         for admin in User.objects.filter(role=User.Role.ADMIN, is_active=True):
-            plan = event["plan"]
-            article = "an" if plan[:1].lower() in "aeiou" else "a"
-            suffix = f" applied for {article} {plan} subscription"
-            name = event["full_name"]
-            limit = Notification._meta.get_field("title").max_length - len(suffix)
-            title_name = name if len(name) <= limit else name[:limit - 1].rstrip() + "…"
-            notify(admin, title_name + suffix, message)
+            notify(admin, title, message)
 
 
 def collect_events(source):
