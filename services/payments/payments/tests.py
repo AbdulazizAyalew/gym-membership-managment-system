@@ -235,3 +235,17 @@ class PaymentTests(TestCase):
         }])
         self.assertEqual(self.client.get(url, {"plan": "yearly"}).json(), {"fees": []})
         self.assertEqual(self.client.get(url, {"start": "bad-date"}).status_code, 400)
+
+    @patch("payments.views.current_identity", return_value={"role": "admin"})
+    def test_fee_summary_preserves_two_decimal_places_for_grouped_payments(self, _identity):
+        from django.utils import timezone
+
+        for amount in (Decimal("500.03"), Decimal("500.07")):
+            Payment.objects.create(
+                account_id=uuid.uuid4(), application_id=uuid.uuid4(), request_id=uuid.uuid4(),
+                plan="monthly", purpose="initial", provider="mock", amount=amount,
+                status="verified", verified_at=timezone.now(),
+            )
+        row, = self.client.get("/payments/api/v1/reports/fees/").json()["fees"]
+        self.assertEqual(row["count"], 2)
+        self.assertEqual(row["total"], "1000.10")
